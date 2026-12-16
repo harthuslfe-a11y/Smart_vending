@@ -1,0 +1,25 @@
+{
+  "name": "GodownOS — Smart Material & Vending Manager",
+  "short_name": "GodownOS",
+  "description": "Clean White, Gold & Black smart godown inventory & vending board with bilingual English/Telugu voice support.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#111111",
+  "background_color": "#F8F9FA",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

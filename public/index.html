@@ -3,361 +3,156 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Smart Vending & Godown Material Dispenser Kiosk</title>
+  <title>GodownOS — Smart Godown &amp; Vending Manager</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'surface': '#F8F9FA',
+            'card': '#FFFFFF',
+            'ink': '#111111',
+            'ink-muted': '#52525B',
+            'gold': '#D4A017',
+            'gold-bright': '#E5B429',
+            'gold-soft': '#FFFBEB',
+            'gold-tint': '#FEF3C7',
+            'gold-border': '#E9C46A',
+            'line': '#E5E7EB',
+            'danger': '#DC2626',
+            'danger-soft': '#FEF2F2',
+            'success': '#059669',
+            'success-soft': '#ECFDF5'
+          },
+          fontFamily: {
+            'headline': ['"Barlow Condensed"', 'sans-serif'],
+            'title': ['"Geist"', 'sans-serif'],
+            'body': ['"Geist"', 'sans-serif'],
+            'label': ['"Geist"', 'sans-serif'],
+            'mono': ['"Geist Mono"', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Geist+Mono:wght@500;600&amp;family=Geist:wght@400;500;600;700&amp;family=Noto+Sans+Telugu:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📦</text></svg>">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#111111">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="GodownOS">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+  </style>
 </head>
-<body>
+<body class="bg-surface text-ink min-h-screen flex flex-col">
 
-  <!-- KIOSK SYSTEM TOP HEADER -->
-  <header class="kiosk-header">
-    <div class="kiosk-brand">
-      <div class="kiosk-logo-icon">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="2" y="3" width="20" height="18" rx="2"/><line x1="6" y1="8" x2="18" y2="8"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="6" y1="16" x2="12" y2="16"/>
-        </svg>
-      </div>
-      <div class="kiosk-title">
-        <h1 data-i18n-en="Smart Vending & Godown Dispenser" data-i18n-te="స్మార్ట్ వెండింగ్ & గోడౌన్ డిస్పెన్సర్">Smart Vending & Godown Dispenser</h1>
-        <span data-i18n-en="Industrial Hardware Kiosk Board" data-i18n-te="పారిశ్రామిక హార్డ్‌వేర్ కియోస్క్ బోర్డు">Industrial Hardware Kiosk Board</span>
-      </div>
-    </div>
-
-    <!-- Live Board Status & Controls -->
-    <div class="header-controls">
-      <div class="badge-live" title="VMC Controller & Relay Board Status">
-        <span class="live-pulse"></span>
-        <span>VMC BOARD ONLINE</span>
+  <!-- TOP HEADER (60% WHITE | 30% GOLD ACCENT | 10% BLACK) -->
+  <header class="sticky top-0 z-30 bg-card border-b-2 border-gold px-6 py-3.5 shadow-sm">
+    <div class="max-w-[1400px] mx-auto flex flex-wrap items-center justify-between gap-4">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-lg bg-ink text-gold-bright flex items-center justify-center shrink-0 shadow-sm">
+          <span class="material-symbols-outlined text-[26px]" aria-hidden="true">inventory_2</span>
+        </div>
+        <div>
+          <h1 id="brand-title" class="font-headline text-[26px] font-bold text-ink leading-none tracking-tight" data-i18n-en="Smart Godown &amp; Vending Board" data-i18n-te="స్మార్ట్ గోడౌన్ &amp; వెండింగ్ బోర్డు">
+            Smart Godown &amp; Vending Board
+          </h1>
+          <p id="brand-subtitle" class="text-xs font-medium text-ink-muted mt-0.5" data-i18n-en="Simple Material Finder &amp; Stock Dispenser" data-i18n-te="సులభమైన సరుకుల జాబితా &amp; విడుదల వ్యవస్థ">
+            Simple Material Finder &amp; Stock Dispenser
+          </p>
+        </div>
       </div>
 
-      <!-- Language Selector (English / తెలుగు) -->
-      <div class="lang-switch">
-        <button class="lang-btn active" data-lang="en" onclick="window.kiosk.setLanguage('en')">English</button>
-        <button class="lang-btn" data-lang="te" onclick="window.kiosk.setLanguage('te')">తెలుగు</button>
-      </div>
+      <!-- Controls -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <!-- Active User Pill (visible ONLY after unlock) -->
+        <button type="button" id="headerCustomerPill" hidden onclick="window.kiosk.openCustomerHistoryModal()" class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-gold-soft text-ink border border-gold-border font-semibold text-xs hover:bg-gold-tint transition-colors">
+          <span class="material-symbols-outlined text-[18px] text-gold" aria-hidden="true">person</span>
+          <span id="headerCustomerName" class="whitespace-nowrap">Account</span>
+        </button>
 
-      <!-- Admin Portal Button -->
-      <button onclick="window.kiosk.openAdminModal()" class="lang-btn" style="background:#1e293b; color:#cbd5e1; border:1px solid #334155; display:flex; align-items:center; gap:6px;">
-        <span>🔒 Admin</span>
-        <span class="alert-count-badge" style="display:none; background:#ef4444; color:#fff; font-size:0.7rem; padding:2px 6px; border-radius:10px; font-weight:700;">0</span>
-      </button>
+        <!-- Bilingual Language Toggle -->
+        <div role="group" aria-label="Language selector" class="inline-flex items-center p-1 rounded-lg bg-surface border border-line">
+          <button type="button" data-lang="en" onclick="window.kiosk.setLanguage('en')" class="lang-btn px-3.5 py-1.5 rounded-md bg-ink text-white font-semibold text-sm transition-colors">
+            English
+          </button>
+          <button type="button" data-lang="te" onclick="window.kiosk.setLanguage('te')" class="lang-btn px-3.5 py-1.5 rounded-md text-ink-muted hover:text-ink font-semibold text-sm transition-colors">
+            తెలుగు
+          </button>
+        </div>
+
+        <!-- Install App Button -->
+        <button type="button" id="installAppBtn" hidden onclick="window.kiosk.promptInstallApp()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-gold text-ink font-bold text-sm hover:bg-gold-bright transition-colors shadow-sm">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">install_mobile</span>
+          <span data-i18n-en="Install App" data-i18n-te="యాప్ ఇన్‌స్టాల్">Install App</span>
+        </button>
+
+        <!-- Business Owner / Admin Button -->
+        <button type="button" onclick="window.kiosk.openAdminPinPrompt()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-ink text-white font-semibold text-sm hover:bg-zinc-800 transition-colors shadow-sm">
+          <span class="material-symbols-outlined text-[18px] text-gold-bright" aria-hidden="true">admin_panel_settings</span>
+          <span data-i18n-en="Owner / Admin" data-i18n-te="యజమాని / అడ్మిన్">Owner / Admin</span>
+        </button>
+      </div>
     </div>
   </header>
 
-  <!-- SCREEN 1: HOME / LOCK SCREEN (PASSWORD VERIFICATION) -->
-  <main id="lock-screen" class="screen active">
-    <div class="lockscreen-wrapper">
-      <div style="width:68px; height:68px; background:rgba(2,132,199,0.15); border:1px solid #0284c7; border-radius:50%; display:flex; align-items:center; justify-content:center; margin: 0 auto 16px; font-size:2rem;">
-        🔐
-      </div>
+  <!-- ========================================================= -->
+  <!-- SCREEN 1: SIMPLE UNLOCK SCREEN (CLEAN WHITE / GOLD / BLACK)-->
+  <!-- ========================================================= -->
+  <main id="lock-screen" class="screen active flex-1 w-full max-w-[1400px] mx-auto px-6 py-10">
+    <div class="max-w-[430px] mx-auto rounded-2xl bg-card border border-line shadow-md overflow-hidden">
+      <!-- Gold Top Accent Strip -->
+      <div class="h-2 bg-gold w-full"></div>
 
-      <h2 style="font-size:1.5rem; font-weight:800; margin-bottom:6px;" data-i18n-en="Enter Kiosk Password / PIN" data-i18n-te="కియోస్క్ పాస్‌వర్డ్ / పిన్ నమోదు చేయండి">
-        Enter Kiosk Password / PIN
-      </h2>
-      <p style="color:var(--text-muted); font-size:0.9rem;" data-i18n-en="Enter 4-digit PIN or speak voice password to unlock" data-i18n-te="అన్‌లాక్ చేయడానికి 4-అంకెల పిన్ నొక్కండి లేదా వాయిస్ పాస్‌వర్డ్ చెప్పండి">
-        Enter 4-digit PIN or speak voice password to unlock
-      </p>
-
-      <!-- Pin Dots Display -->
-      <div class="lock-pin-display">
-        <div class="pin-dot"></div>
-        <div class="pin-dot"></div>
-        <div class="pin-dot"></div>
-        <div class="pin-dot"></div>
-      </div>
-
-      <!-- Touch Keypad -->
-      <div class="numpad" id="homeNumpad">
-        <button class="numpad-btn" data-num="1">1</button>
-        <button class="numpad-btn" data-num="2">2</button>
-        <button class="numpad-btn" data-num="3">3</button>
-        <button class="numpad-btn" data-num="4">4</button>
-        <button class="numpad-btn" data-num="5">5</button>
-        <button class="numpad-btn" data-num="6">6</button>
-        <button class="numpad-btn" data-num="7">7</button>
-        <button class="numpad-btn" data-num="8">8</button>
-        <button class="numpad-btn" data-num="9">9</button>
-        <button class="numpad-btn action clear" id="homePinClear">CLEAR</button>
-        <button class="numpad-btn" data-num="0">0</button>
-        <button class="numpad-btn action submit" id="homePinSubmit">ENTER</button>
-      </div>
-
-      <!-- Audio Wave Visualizer -->
-      <div class="audio-visualizer">
-        <div class="wave-bar"></div>
-        <div class="wave-bar"></div>
-        <div class="wave-bar"></div>
-        <div class="wave-bar"></div>
-        <div class="wave-bar"></div>
-      </div>
-
-      <!-- Voice Password Button -->
-      <button class="voice-action-btn" id="homeVoiceBtn">
-        <span class="btn-voice-text" data-i18n-en="🎤 Speak Password (Voice)" data-i18n-te="🎤 వాయిస్ పాస్‌వర్డ్ చెప్పండి">🎤 Speak Password (Voice)</span>
-      </button>
-
-      <!-- Listen Instructions in Telugu / English -->
-      <div style="margin-top:16px; display:flex; gap:10px;">
-        <button onclick="window.kiosk.speakText('Welcome to Godown Material Vending Board. Please enter PIN 1 2 3 4 or speak password to enter.', 'గోడౌన్ మెటీరియల్ వెండింగ్ బోర్డుకు స్వాగతం. ప్రవేశించడానికి దయచేసి పిన్ 1 2 3 4 నొక్కండి లేదా పాస్‌వర్డ్ చెప్పండి.')" style="flex:1; background:#1e293b; border:1px solid #334155; color:#cbd5e1; border-radius:10px; padding:10px; font-size:0.85rem; font-weight:600; cursor:pointer;">
-          🔊 <span data-i18n-en="Listen Instructions" data-i18n-te="సూచనలను వినండి">Listen Instructions</span>
-        </button>
-      </div>
-
-      <!-- Helpful Default Credentials Hint for Kiosk Testing -->
-      <div style="margin-top:24px; padding:12px; background:#0f172a; border-radius:10px; border:1px solid #1e293b; font-size:0.78rem; color:#94a3b8; text-align:left;">
-        <div><strong>🔑 Default Worker PIN:</strong> <span style="color:#38bdf8;">1234</span> | <strong>Admin Master PIN:</strong> <span style="color:#38bdf8;">9999</span></div>
-        <div style="margin-top:4px;"><strong>🎙️ Voice Keywords:</strong> <span id="voiceKeywordsHint" style="color:#a78bfa;">1234, verify, open, తెరువు, సరిచూడు</span></div>
-      </div>
-    </div>
-  </main>
-
-  <!-- SCREEN 2: PRODUCT CATALOG & GODOWN INVENTORY -->
-  <main id="catalog-screen" class="screen">
-    <div class="catalog-container">
-      
-      <!-- Global Low Stock Alert Strip -->
-      <div id="globalAlertBox" style="display:none;"></div>
-
-      <!-- Header Action Bar -->
-      <div class="catalog-header-bar">
-        <div>
-          <h2 style="font-size:1.4rem; font-weight:800; color:#fff;" data-i18n-en="Godown Material Inventory Catalog" data-i18n-te="గోడౌన్ మెటీరియల్ ఇన్వెంటరీ జాబితా">
-            Godown Material Inventory Catalog
-          </h2>
-          <p style="font-size:0.86rem; color:#94a3b8;" data-i18n-en="Select items to dispense with exact warehouse locations and live quantities" data-i18n-te="ఖచ్చితమైన గోడౌన్ స్థానాలు మరియు ప్రత్యక్ష పరిమాణాలతో విడుదల చేయడానికి వస్తువులను ఎంచుకోండి">
-            Select items to dispense with exact warehouse locations and live quantities
-          </p>
+      <div class="p-7 flex flex-col items-center text-center">
+        <div class="w-14 h-14 rounded-xl bg-gold-soft border border-gold-border flex items-center justify-center mb-4">
+          <span class="material-symbols-outlined text-[30px] text-ink" aria-hidden="true">lock_open</span>
         </div>
 
-        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-          <!-- Listen & Reload Audio Button -->
-          <button onclick="window.kiosk.listenAllProducts()" class="btn-audio-listen" style="background:#0284c7; color:#fff; border-color:#38bdf8; padding:10px 18px; font-size:0.88rem;">
-            <span>🔊</span>
-            <span data-i18n-en="Listen Inventory Audio" data-i18n-te="ఇన్వెంటరీ వివరాలను వినండి">Listen Inventory Audio</span>
-          </button>
-
-          <!-- Warehouse Map Button -->
-          <button onclick="document.getElementById('warehouseMapModal').classList.add('active')" class="btn-audio-listen" style="padding:10px 16px; font-size:0.88rem;">
-            <span>🗺️</span>
-            <span data-i18n-en="Godown Map" data-i18n-te="గోడౌన్ మ్యాప్">Godown Map</span>
-          </button>
-
-          <!-- Lock / Exit Button -->
-          <button onclick="window.kiosk.switchScreen('lock-screen')" class="btn-audio-listen" style="background:#334155; color:#f87171; border-color:#475569; padding:10px 16px; font-size:0.88rem;">
-            <span>🔒</span>
-            <span data-i18n-en="Lock Board" data-i18n-te="లాక్ చేయండి">Lock Board</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Products Grid -->
-      <div class="products-grid" id="productsGrid">
-        <!-- Injected dynamically by app.js -->
-      </div>
-    </div>
-  </main>
-
-  <!-- SCREEN 3: ADMIN MANAGEMENT PORTAL -->
-  <main id="admin-screen" class="screen">
-    <div class="catalog-container">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:12px;">
-        <div>
-          <h2 style="font-size:1.5rem; font-weight:800; color:#fff;">⚙️ Admin Control Board & Inventory System</h2>
-          <p style="color:#94a3b8; font-size:0.88rem;">Manage godown item locations, restock inventory, set low stock thresholds, and view VMC hardware status.</p>
-        </div>
-        <button onclick="window.kiosk.switchScreen('catalog-screen')" class="btn-audio-listen" style="background:#0284c7; color:#fff; padding:10px 18px;">
-          ← Back to Catalog
-        </button>
-      </div>
-
-      <!-- Admin Tabs -->
-      <div class="admin-tabs">
-        <button class="admin-tab-btn active" data-tab="inventory" onclick="window.kiosk.switchAdminTab('inventory')">
-          📦 Inventory & Locations
-        </button>
-        <button class="admin-tab-btn" data-tab="alerts" onclick="window.kiosk.switchAdminTab('alerts')">
-          🚨 Low Stock Alerts (<span class="alert-count-badge">0</span>)
-        </button>
-        <button class="admin-tab-btn" data-tab="logs" onclick="window.kiosk.switchAdminTab('logs')">
-          📋 Dispense Audit History
-        </button>
-        <button class="admin-tab-btn" data-tab="hardware" onclick="window.kiosk.switchAdminTab('hardware')">
-          ⚡ VMC Board Architecture & Hardware
-        </button>
-      </div>
-
-      <!-- TAB 1: Inventory Table & Location Shifting -->
-      <div id="tab-inventory" class="admin-tab-pane">
-        <div style="background:#111827; border:1px solid #1f2937; border-radius:16px; padding:20px; overflow-x:auto;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-            <h3 style="font-size:1.1rem; color:#f8fafc;">All Godown Items</h3>
-            <span style="font-size:0.8rem; color:#94a3b8;">Click 'Shift Location' to relocate an item between godowns/racks</span>
-          </div>
-          <table class="styled-table">
-            <thead>
-              <tr>
-                <th>Product (English & Telugu)</th>
-                <th>Current Godown Location</th>
-                <th>Stock Quantity</th>
-                <th>Alert Threshold (X)</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="adminInventoryTbody">
-              <!-- Rendered dynamically -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- TAB 2: Low Stock Alerts -->
-      <div id="tab-alerts" class="admin-tab-pane" style="display:none;">
-        <div style="background:#111827; border:1px solid #1f2937; border-radius:16px; padding:24px;">
-          <h3 style="font-size:1.2rem; color:#f8fafc; margin-bottom:12px;">🚨 Real-Time Low Stock Warning & Dispatch Alerts</h3>
-          <p style="color:#94a3b8; font-size:0.88rem; margin-bottom:20px;">
-            Whenever a product quantity is reduced below threshold <strong>(Quantity &le; X)</strong>, the system triggers alerts here and dispatches simulated notifications.
-          </p>
-
-          <div id="adminAlertsContainer">
-            <!-- Alert Cards -->
-            <div style="background:#1e1b4b; border:1px solid #4338ca; border-radius:12px; padding:16px; margin-bottom:14px;">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <div>
-                  <strong style="color:#c7d2fe; font-size:1rem;">📱 Simulated Admin SMS / Message Dispatched:</strong>
-                  <div style="color:#e0e7ff; margin-top:6px; font-family:monospace; background:#0f172a; padding:10px; border-radius:8px;">
-                    [ALERT #8821]: Low stock detected in Godown 1! "Rechargeable LED Work Torch" is at 3 units (Limit: 5). Location: Right Bin 05. Immediate replenishment required!
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 3: Dispense Logs -->
-      <div id="tab-logs" class="admin-tab-pane" style="display:none;">
-        <div style="background:#111827; border:1px solid #1f2937; border-radius:16px; padding:20px; overflow-x:auto;">
-          <h3 style="font-size:1.1rem; color:#f8fafc; margin-bottom:14px;">Material Dispense & Relocation Audit Trail</h3>
-          <table class="styled-table">
-            <thead>
-              <tr>
-                <th>Time</th>
-                <th>Action</th>
-                <th>Product</th>
-                <th>Qty</th>
-                <th>Remaining</th>
-                <th>Location</th>
-                <th>Verification / Notes</th>
-              </tr>
-            </thead>
-            <tbody id="adminLogsTbody">
-              <!-- Rendered dynamically -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- TAB 4: Vending Machine Controller (VMC) Board Architecture -->
-      <div id="tab-hardware" class="admin-tab-pane" style="display:none;">
-        <div style="background:#111827; border:1px solid #1f2937; border-radius:16px; padding:24px;">
-          <h3 style="font-size:1.2rem; color:#38bdf8; margin-bottom:10px;">⚡ How Vending Machine Controller (VMC) Boards Actually Work</h3>
-          <p style="color:#cbd5e1; font-size:0.9rem; line-height:1.6; margin-bottom:20px;">
-            A real-world automated vending machine or smart warehouse locker runs on a dedicated <strong>VMC (Vending Machine Controller) board</strong>. Here is the exact hardware flow and how our software connects to it:
-          </p>
-
-          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:18px;">
-            <div style="background:#1e293b; padding:18px; border-radius:12px; border:1px solid #334155;">
-              <h4 style="color:#38bdf8; margin-bottom:8px;">1. Master Controller & MDB Bus</h4>
-              <p style="color:#94a3b8; font-size:0.84rem; line-height:1.5;">
-                The central MCU (STM32 / ESP32 / Raspberry Pi) runs the MDB/ICP (Multi-Drop Bus / Internal Communication Protocol). It handles payment peripherals, keypads, and touchscreens.
-              </p>
-              <div style="margin-top:10px; font-size:0.75rem; color:#34d399;">● Status: MDB Communication Synchronized</div>
-            </div>
-
-            <div style="background:#1e293b; padding:18px; border-radius:12px; border:1px solid #334155;">
-              <h4 style="color:#38bdf8; margin-bottom:8px;">2. Relay & Motor Drivers (MOSFETs)</h4>
-              <p style="color:#94a3b8; font-size:0.84rem; line-height:1.5;">
-                When this software verifies the password (by voice or PIN), it signals the motor driver IC (e.g. ULN2803 / L298N) to turn the 24V spiral coil motor for the corresponding shelf.
-              </p>
-              <div style="margin-top:10px; font-size:0.75rem; color:#34d399;">● Status: Motor Relays 1-6 Ready</div>
-            </div>
-
-            <div style="background:#1e293b; padding:18px; border-radius:12px; border:1px solid #334155;">
-              <h4 style="color:#38bdf8; margin-bottom:8px;">3. Optical Drop Sensors (IR Beam)</h4>
-              <p style="color:#94a3b8; font-size:0.84rem; line-height:1.5;">
-                An infrared light curtain across the bottom delivery tray verifies whether the item physically dropped. Only after the IR beam breaks does the software finalize stock deduction!
-              </p>
-              <div style="margin-top:10px; font-size:0.75rem; color:#34d399;">● Status: Drop Sensor Aligned</div>
-            </div>
-
-            <div style="background:#1e293b; padding:18px; border-radius:12px; border:1px solid #334155;">
-              <h4 style="color:#38bdf8; margin-bottom:8px;">4. Inventory & Telemetry Gateway</h4>
-              <p style="color:#94a3b8; font-size:0.84rem; line-height:1.5;">
-                The board streams dispense timestamps, operator voice logs, and quantity counters to our cloud / local Node.js database, triggering low stock alerts automatically.
-              </p>
-              <div style="margin-top:10px; font-size:0.75rem; color:#34d399;">● Status: Real-time Telemetry Active</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </main>
-
-  <!-- MODAL: DISPENSE / VERIFICATION (SIMILAR TO PAY OPTION) -->
-  <div class="modal-overlay" id="dispenseModal">
-    <div class="modal-content">
-      
-      <!-- Authorization Stage -->
-      <div id="dispenseAuthWrapper">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-          <h3 style="font-size:1.3rem; font-weight:800; color:#fff;" data-i18n-en="Confirm & Authorize Dispense" data-i18n-te="విడుదలను నిర్ధారించండి & ధృవీకరించండి">
-            Confirm & Authorize Dispense
-          </h3>
-          <button id="closeDispenseModalBtn" style="background:transparent; border:none; color:#94a3b8; font-size:1.6rem; cursor:pointer;">&times;</button>
-        </div>
-
-        <!-- Selected Item Preview Card -->
-        <div style="background:#1e293b; border:1px solid #334155; border-radius:14px; padding:14px; display:flex; gap:14px; align-items:center; margin-bottom:18px;">
-          <img id="dispenseItemImg" src="/images/ropes.svg" style="width:70px; height:70px; border-radius:10px; object-fit:cover;"/>
-          <div style="flex:1;">
-            <div id="dispenseItemTitle" style="font-weight:700; font-size:1.05rem; color:#fff;">Heavy Duty Industrial Ropes</div>
-            <div id="dispenseItemLocation" style="color:#38bdf8; font-size:0.82rem; margin:2px 0;">📍 Godown 1 - Left Corner</div>
-            <div style="font-size:0.86rem; color:#94a3b8;">
-              Dispense Quantity: <strong id="dispenseItemQty" style="color:#34d399;">1 Bundles</strong>
-            </div>
-          </div>
-        </div>
-
-        <p style="text-align:center; color:#cbd5e1; font-size:0.9rem; margin-bottom:14px;" data-i18n-en="Enter authorization password or speak voice password to release material" data-i18n-te="సరుకును విడుదల చేయడానికి పాస్‌వర్డ్ నమోదు చేయండి లేదా వాయిస్ ద్వారా చెప్పండి">
-          Enter authorization password or speak voice password to release material
+        <h2 class="font-headline text-[30px] font-bold text-ink leading-tight" data-i18n-en="Welcome — Unlock Board" data-i18n-te="స్వాగతం — బోర్డును అన్‌లాక్ చేయండి">
+          Welcome — Unlock Board
+        </h2>
+        <p id="kioskTenantBanner" class="text-sm text-ink-muted mt-1" data-i18n-en="Enter your 4-digit PIN or speak your password to view items" data-i18n-te="వస్తువులను చూడటానికి మీ 4-అంకెల పిన్ నొక్కండి లేదా పాస్‌వర్డ్ చెప్పండి">
+          Enter your 4-digit PIN or speak your password to view items
         </p>
 
-        <!-- Pin Dots Display for Dispense -->
-        <div class="lock-pin-display" style="margin: 10px 0 18px;">
-          <div class="pin-dot dispense-pin-dot"></div>
-          <div class="pin-dot dispense-pin-dot"></div>
-          <div class="pin-dot dispense-pin-dot"></div>
-          <div class="pin-dot dispense-pin-dot"></div>
+        <!-- Pin Dots -->
+        <div class="flex justify-center gap-4 my-6">
+          <div class="pin-dot"></div>
+          <div class="pin-dot"></div>
+          <div class="pin-dot"></div>
+          <div class="pin-dot"></div>
         </div>
 
-        <!-- Keypad for Dispense -->
-        <div class="numpad" id="dispenseNumpad" style="max-width:280px;">
-          <button class="numpad-btn" data-num="1">1</button>
-          <button class="numpad-btn" data-num="2">2</button>
-          <button class="numpad-btn" data-num="3">3</button>
-          <button class="numpad-btn" data-num="4">4</button>
-          <button class="numpad-btn" data-num="5">5</button>
-          <button class="numpad-btn" data-num="6">6</button>
-          <button class="numpad-btn" data-num="7">7</button>
-          <button class="numpad-btn" data-num="8">8</button>
-          <button class="numpad-btn" data-num="9">9</button>
-          <button class="numpad-btn action clear" id="dispensePinClear">CLEAR</button>
-          <button class="numpad-btn" data-num="0">0</button>
-          <button class="numpad-btn action submit" id="dispensePinSubmit">DISPENSE</button>
+        <!-- Keypad -->
+        <div id="homeNumpad" class="grid grid-cols-3 gap-3 w-full max-w-[300px]">
+          <button type="button" class="kiosk-key" data-num="1">1</button>
+          <button type="button" class="kiosk-key" data-num="2">2</button>
+          <button type="button" class="kiosk-key" data-num="3">3</button>
+          <button type="button" class="kiosk-key" data-num="4">4</button>
+          <button type="button" class="kiosk-key" data-num="5">5</button>
+          <button type="button" class="kiosk-key" data-num="6">6</button>
+          <button type="button" class="kiosk-key" data-num="7">7</button>
+          <button type="button" class="kiosk-key" data-num="8">8</button>
+          <button type="button" class="kiosk-key" data-num="9">9</button>
+          <button type="button" class="kiosk-key key-clear" id="homePinClear">CLEAR</button>
+          <button type="button" class="kiosk-key" data-num="0">0</button>
+          <button type="button" class="kiosk-key key-enter" id="homePinSubmit">ENTER</button>
         </div>
 
         <!-- Audio Wave Visualizer -->
-        <div class="audio-visualizer">
+        <div class="audio-visualizer mt-4" id="homeVisualizer">
           <div class="wave-bar"></div>
           <div class="wave-bar"></div>
           <div class="wave-bar"></div>
@@ -365,105 +160,711 @@
           <div class="wave-bar"></div>
         </div>
 
-        <!-- Voice Password Button for Dispense -->
-        <button class="voice-action-btn" id="dispenseVoiceBtn">
-          <span class="btn-voice-text" data-i18n-en="🎤 Speak Password to Dispense" data-i18n-te="🎤 విడుదల చేయడానికి పాస్‌వర్డ్ చెప్పండి">🎤 Speak Password to Dispense</span>
+        <!-- Voice Password Button -->
+        <button type="button" id="homeVoiceBtn" class="voice-action-btn w-full max-w-[300px] mt-2 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-ink text-white font-semibold text-sm hover:bg-zinc-800 transition-colors shadow-sm">
+          <span class="material-symbols-outlined text-[20px] text-gold-bright" aria-hidden="true">mic</span>
+          <span class="btn-voice-text" data-i18n-en="Speak Password (English / తెలుగు)" data-i18n-te="వాయిస్ పాస్‌వర్డ్ చెప్పండి">Speak Password (English / తెలుగు)</span>
+        </button>
+
+        <!-- Listen Help Button -->
+        <button type="button" onclick="window.kiosk.speakText('Welcome. Please enter your 4-digit PIN or press Speak Password and say your voice password.', 'స్వాగతం. దయచేసి మీ 4-అంకెల పిన్ నమోదు చేయండి లేదా మీ వాయిస్ పాస్‌వర్డ్ చెప్పండి.')" class="w-full max-w-[300px] mt-2.5 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-gold-soft border border-gold-border text-ink font-semibold text-sm hover:bg-gold-tint transition-colors">
+          <span class="material-symbols-outlined text-[18px] text-gold" aria-hidden="true">volume_up</span>
+          <span data-i18n-en="Listen Help (Voice Guide)" data-i18n-te="సూచనలు వినండి">Listen Help (Voice Guide)</span>
+        </button>
+
+        <p class="text-xs text-ink-muted mt-5 pt-4 border-t border-line w-full" data-i18n-en="Business Owner? Click Owner / Admin at the top right to manage items." data-i18n-te="వ్యాపార యజమానా? వస్తువులను జోడించడానికి పైన ఉన్న యజమాని / అడ్మిన్ బటన్ నొక్కండి.">
+          Business Owner? Click <strong>Owner / Admin</strong> at the top right to manage items.
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN 2: CUSTOMER / WORKER PRODUCT VIEW                  -->
+  <!-- ========================================================= -->
+  <main id="catalog-screen" class="screen flex-1 w-full max-w-[1400px] mx-auto px-6 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-6 items-start">
+
+      <!-- Left Clean Navigation Rail -->
+      <aside class="flex flex-col gap-4 lg:sticky lg:top-[88px]">
+
+        <!-- Logged-In User Card -->
+        <section class="rounded-xl bg-card border border-line shadow-sm overflow-hidden">
+          <div class="bg-gold-soft border-b border-gold-border px-4 py-3 flex items-center justify-between">
+            <span class="font-mono text-[11px] font-bold text-ink uppercase tracking-wider" data-i18n-en="Signed In" data-i18n-te="ఖాతా వివరాలు">Signed In</span>
+            <span id="railCustomerCode" class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-ink text-gold-bright">CUST-01</span>
+          </div>
+          <div class="p-4 flex flex-col gap-3">
+            <div>
+              <h2 id="railCustomerName" class="font-bold text-base text-ink leading-tight">Customer</h2>
+              <p id="railCustomerDept" class="text-xs text-ink-muted mt-0.5"></p>
+            </div>
+            <div>
+              <div class="flex items-center justify-between text-xs font-medium mb-1">
+                <span class="text-ink-muted" data-i18n-en="Items Taken" data-i18n-te="తీసుకున్నవి">Items Taken</span>
+                <span id="railCustomerQuota" class="font-mono font-semibold text-ink">0 / 100</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-surface border border-line overflow-hidden">
+                <div id="railQuotaBar" class="h-full bg-gold transition-all" style="width: 0%;"></div>
+              </div>
+            </div>
+            <button type="button" onclick="window.kiosk.openCustomerHistoryModal()" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-surface border border-line text-ink font-semibold text-xs hover:bg-gold-soft hover:border-gold-border transition-colors">
+              <span class="material-symbols-outlined text-[17px] text-gold" aria-hidden="true">receipt_long</span>
+              <span data-i18n-en="My History" data-i18n-te="నా చరిత్ర">My History</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Godown Zone Filter -->
+        <section class="rounded-xl bg-card border border-line p-4 shadow-sm flex flex-col gap-2.5">
+          <h2 class="font-mono text-[11px] font-bold text-ink-muted uppercase tracking-wider" data-i18n-en="Filter by Godown" data-i18n-te="గోడౌన్ వారీగా చూడండి">Filter by Godown</h2>
+          <div class="flex flex-col gap-1.5" role="group" aria-label="Filter by Godown zone">
+            <button type="button" data-zone="all" onclick="window.kiosk.filterZone('all')" class="zone-btn w-full flex items-center justify-between px-3.5 py-2 rounded-lg bg-gold-soft text-ink border border-gold font-semibold text-sm transition-colors">
+              <span data-i18n-en="All Godowns" data-i18n-te="అన్ని గోడౌన్లు">All Godowns</span>
+              <span id="zoneCountAll" class="font-mono text-xs px-2 py-0.5 rounded bg-ink text-white">0</span>
+            </button>
+            <button type="button" data-zone="Godown 1" onclick="window.kiosk.filterZone('Godown 1')" class="zone-btn w-full flex items-center justify-between px-3.5 py-2 rounded-lg bg-surface text-ink border border-line hover:bg-gold-soft font-semibold text-sm transition-colors">
+              <span>Godown 1</span>
+              <span id="zoneCountG1" class="font-mono text-xs text-ink-muted">0</span>
+            </button>
+            <button type="button" data-zone="Godown 2" onclick="window.kiosk.filterZone('Godown 2')" class="zone-btn w-full flex items-center justify-between px-3.5 py-2 rounded-lg bg-surface text-ink border border-line hover:bg-gold-soft font-semibold text-sm transition-colors">
+              <span>Godown 2</span>
+              <span id="zoneCountG2" class="font-mono text-xs text-ink-muted">0</span>
+            </button>
+            <button type="button" data-zone="Godown 3" onclick="window.kiosk.filterZone('Godown 3')" class="zone-btn w-full flex items-center justify-between px-3.5 py-2 rounded-lg bg-surface text-ink border border-line hover:bg-gold-soft font-semibold text-sm transition-colors">
+              <span>Godown 3</span>
+              <span id="zoneCountG3" class="font-mono text-xs text-ink-muted">0</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Helpful Actions -->
+        <section class="rounded-xl bg-card border border-line p-4 shadow-sm flex flex-col gap-2">
+          <h2 class="font-mono text-[11px] font-bold text-ink-muted uppercase tracking-wider mb-1" data-i18n-en="Quick Actions" data-i18n-te="త్వరిత చర్యలు">Quick Actions</h2>
+          <button type="button" onclick="window.kiosk.listenAllProducts()" class="w-full inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-surface border border-line text-ink font-semibold text-sm hover:bg-gold-soft hover:border-gold-border transition-colors">
+            <span class="material-symbols-outlined text-[18px] text-gold" aria-hidden="true">volume_up</span>
+            <span data-i18n-en="Listen All Items" data-i18n-te="అన్ని వస్తువులు వినండి">Listen All Items</span>
+          </button>
+
+          <button type="button" onclick="document.getElementById('warehouseMapModal').classList.add('active')" class="w-full inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-surface border border-line text-ink font-semibold text-sm hover:bg-gold-soft hover:border-gold-border transition-colors">
+            <span class="material-symbols-outlined text-[18px] text-gold" aria-hidden="true">map</span>
+            <span data-i18n-en="View Godown Map" data-i18n-te="గోడౌన్ మ్యాప్">View Godown Map</span>
+          </button>
+
+          <button type="button" onclick="window.kiosk.logoutCustomer()" class="w-full inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-ink text-white font-semibold text-sm hover:bg-zinc-800 transition-colors mt-1">
+            <span class="material-symbols-outlined text-[18px] text-gold-bright" aria-hidden="true">lock</span>
+            <span data-i18n-en="Exit &amp; Lock" data-i18n-te="లాక్ చేయండి">Exit &amp; Lock</span>
+          </button>
+        </section>
+
+      </aside>
+
+      <!-- Right Products Grid -->
+      <section class="flex flex-col gap-5">
+        <div class="bg-card border border-line rounded-xl p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="font-headline text-[30px] font-bold text-ink leading-none" data-i18n-en="Available Items &amp; Locations" data-i18n-te="అందుబాటులో ఉన్న వస్తువులు &amp; స్థానాలు">
+              Available Items &amp; Locations
+            </h2>
+            <p class="text-sm text-ink-muted mt-1" data-i18n-en="Choose your item, select quantity, and tap Take Item to verify &amp; collect." data-i18n-te="మీకు కావలసిన వస్తువు మరియు పరిమాణం ఎంచుకుని, తీసుకోండి బటన్ నొక్కండి.">
+              Choose your item, select quantity, and tap <strong>Take Item</strong> to verify &amp; collect.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="relative">
+              <span class="material-symbols-outlined text-[18px] text-ink-muted absolute left-3 top-2.5" aria-hidden="true">search</span>
+              <input type="text" id="catalogSearchInput" oninput="window.kiosk.handleSearch(this.value)" placeholder="Search item, type, or godown..." class="pl-9 pr-3 py-2 rounded-lg bg-surface border border-line text-sm text-ink placeholder-ink-muted focus:border-gold focus:ring-gold focus:outline-none w-56">
+            </div>
+            <button type="button" id="openTrayBtn" onclick="window.kiosk.openTrayCheckout()" class="hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gold text-ink font-bold text-sm hover:bg-gold-bright shadow-sm transition-colors">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">shopping_basket</span>
+              <span id="trayBtnLabel">Take Selected (0)</span>
+            </button>
+            <span id="catalog-count" class="font-mono text-xs font-bold px-3 py-1.5 rounded-full bg-gold-soft border border-gold-border text-ink">
+              0 ITEMS
+            </span>
+          </div>
+        </div>
+
+        <div id="productsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 items-stretch">
+          <!-- Dynamically rendered -->
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN 3: BUSINESS OWNER & ADMIN DASHBOARD (CRYSTAL CLEAR)-->
+  <!-- ========================================================= -->
+  <main id="admin-screen" class="screen flex-1 w-full max-w-[1400px] mx-auto px-6 py-6">
+    <!-- Top Owner Header -->
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <div>
+        <span class="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold px-2.5 py-1 rounded bg-gold-tint text-ink border border-gold-border">
+          BUSINESS OWNER &amp; ADMIN PANEL
+        </span>
+        <h2 class="font-headline text-[34px] font-bold text-ink leading-tight mt-1.5">
+          Manage Godown Items, Stock &amp; Customers
+        </h2>
+        <p class="text-sm text-ink-muted">
+          Add new items easily with a photo or CSV upload, move items between godowns, and monitor low-stock alerts.
+        </p>
+      </div>
+      <button type="button" onclick="window.kiosk.switchScreen(window.kiosk.activeCustomer ? 'catalog-screen' : 'lock-screen')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-ink text-white font-semibold text-sm hover:bg-zinc-800 transition-colors shadow-sm">
+        <span class="material-symbols-outlined text-[18px] text-gold-bright" aria-hidden="true">arrow_back</span>
+        <span>Back to Kiosk</span>
+      </button>
+    </div>
+
+    <!-- PROMINENT "2 EASY WAYS TO ADD DATA" PANEL -->
+    <section class="rounded-2xl bg-card border-2 border-gold p-5 shadow-sm mb-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h3 class="font-bold text-lg text-ink flex items-center gap-2">
+            <span class="material-symbols-outlined text-gold" aria-hidden="true">add_circle</span>
+            <span>How to Add New Items to Your Godown (2 Easy Ways)</span>
+          </h3>
+          <p class="text-sm text-ink-muted mt-0.5">
+            <strong>Way 1:</strong> Take/upload a photo and enter item name, type, quantity &amp; location. &nbsp;|&nbsp; <strong>Way 2:</strong> Upload an Excel <code>.csv</code> file to add many items at once.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Way 1: Guided Photo + Form -->
+          <button type="button" onclick="window.kiosk.openProductModal()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-gold text-ink font-bold text-sm hover:bg-gold-bright transition-colors shadow-sm">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add_a_photo</span>
+            <span>Way 1: Add Item with Photo</span>
+          </button>
+
+          <!-- Way 2: CSV Bulk Upload + Sample Download -->
+          <button type="button" onclick="document.getElementById('bulkCsvInput').click()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-ink text-white font-semibold text-sm hover:bg-zinc-800 transition-colors shadow-sm">
+            <span class="material-symbols-outlined text-[19px] text-gold-bright" aria-hidden="true">upload_file</span>
+            <span>Way 2: Upload .CSV File</span>
+          </button>
+          <input type="file" id="bulkCsvInput" accept=".csv,text/csv" class="hidden" onchange="window.kiosk.handleBulkCsvUpload(event)">
+
+          <button type="button" onclick="window.kiosk.downloadCsvTemplate()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-surface border border-line text-ink font-semibold text-sm hover:bg-gold-soft hover:border-gold-border transition-colors">
+            <span class="material-symbols-outlined text-[18px] text-gold" aria-hidden="true">download</span>
+            <span>Sample .CSV</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Clean Owner Tabs -->
+    <div class="flex flex-wrap gap-2 mb-5">
+      <button type="button" class="admin-tab-btn active px-4 py-2.5 rounded-lg bg-ink text-white font-semibold text-sm inline-flex items-center gap-2 shadow-sm" data-tab="inventory" onclick="window.kiosk.switchAdminTab('inventory')">
+        <span class="material-symbols-outlined text-[18px] text-gold-bright" aria-hidden="true">inventory_2</span>
+        <span>All Products</span>
+      </button>
+      <button type="button" class="admin-tab-btn px-4 py-2.5 rounded-lg bg-card text-ink border border-line font-semibold text-sm inline-flex items-center gap-2 hover:bg-gold-soft" data-tab="alerts" onclick="window.kiosk.switchAdminTab('alerts')">
+        <span class="material-symbols-outlined text-[18px] text-danger" aria-hidden="true">notification_important</span>
+        <span>Low Stock Alerts (<span class="alert-count-badge">0</span>)</span>
+      </button>
+      <button type="button" class="admin-tab-btn px-4 py-2.5 rounded-lg bg-card text-ink border border-line font-semibold text-sm inline-flex items-center gap-2 hover:bg-gold-soft" data-tab="customers" onclick="window.kiosk.switchAdminTab('customers')">
+        <span class="material-symbols-outlined text-[18px] text-gold" aria-hidden="true">groups</span>
+        <span>Users &amp; Customers (<span id="providerCustomerCount">0</span>)</span>
+      </button>
+      <button type="button" class="admin-tab-btn px-4 py-2.5 rounded-lg bg-card text-ink border border-line font-semibold text-sm inline-flex items-center gap-2 hover:bg-gold-soft" data-tab="logs" onclick="window.kiosk.switchAdminTab('logs')">
+        <span class="material-symbols-outlined text-[18px] text-gold" aria-hidden="true">history</span>
+        <span>Activity Log</span>
+      </button>
+      <button type="button" class="admin-tab-btn px-4 py-2.5 rounded-lg bg-card text-ink border border-line font-semibold text-sm inline-flex items-center gap-2 hover:bg-gold-soft" data-tab="hardware" onclick="window.kiosk.switchAdminTab('hardware')">
+        <span class="material-symbols-outlined text-[18px] text-ink-muted" aria-hidden="true">settings</span>
+        <span>System Info</span>
+      </button>
+    </div>
+
+    <!-- TAB 1: All Products Table -->
+    <div id="tab-inventory" class="admin-tab-pane rounded-xl bg-card border border-line p-5 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h3 class="font-bold text-lg text-ink">Godown Inventory List</h3>
+          <p class="text-xs text-ink-muted">See each item's photo, type, godown location, stock quantity, and low-stock alert limit.</p>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="godown-table">
+          <thead>
+            <tr>
+              <th>Photo &amp; Item Name</th>
+              <th>Item Type</th>
+              <th>Godown Location</th>
+              <th>Quantity</th>
+              <th>Alert Limit</th>
+              <th>Visible To</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="adminInventoryTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 2: Low Stock Alerts -->
+    <div id="tab-alerts" class="admin-tab-pane hidden rounded-xl bg-card border border-line p-5 shadow-sm">
+      <h3 class="font-bold text-lg text-ink mb-1">Low Stock Warnings</h3>
+      <p class="text-xs text-ink-muted mb-4">
+        Items appear here automatically when their quantity drops at or below their alert limit.
+      </p>
+      <div id="adminAlertsContainer" class="flex flex-col gap-3"></div>
+    </div>
+
+    <!-- TAB 3: Users & Customers -->
+    <div id="tab-customers" class="admin-tab-pane hidden rounded-xl bg-card border border-line p-5 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h3 class="font-bold text-lg text-ink">Authorized Customers &amp; Workers</h3>
+          <p class="text-xs text-ink-muted">Give each customer or worker their own PIN and voice password, and track how much they take.</p>
+        </div>
+        <button type="button" onclick="window.kiosk.openCustomerModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gold text-ink font-bold text-sm hover:bg-gold-bright shadow-sm">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
+          <span>Add Customer / Worker</span>
         </button>
       </div>
+      <div class="overflow-x-auto">
+        <table class="godown-table">
+          <thead>
+            <tr>
+              <th>Customer Name &amp; ID</th>
+              <th>Department / Phone</th>
+              <th>PIN &amp; Voice Password</th>
+              <th>Usage / Limit</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="adminCustomersTbody"></tbody>
+        </table>
+      </div>
+    </div>
 
-      <!-- Live Vending Machine Dispense Animation Stage -->
-      <div id="dispenseSimWrapper" style="display:none; text-align:center;">
-        <h3 style="font-size:1.3rem; font-weight:800; color:#38bdf8; margin-bottom:6px;" data-i18n-en="Dispensing In Progress..." data-i18n-te="విడుదల ప్రక్రియ జరుగుతోంది...">
-          Dispensing In Progress...
-        </h3>
-        <p style="color:#94a3b8; font-size:0.86rem;" data-i18n-en="Motor coil turning & optical drop sensor verification" data-i18n-te="మోటార్ కాయిల్ తిరుగుతోంది & ఆప్టికల్ డ్రాప్ సెన్సార్ తనిఖీ చేస్తోంది">
-          Motor coil turning & optical drop sensor verification
-        </p>
-
-        <!-- Hardware Animation Box -->
-        <div class="vending-box-sim">
-          <div class="vending-shelf">
-            <div class="vending-coil" id="animCoil"></div>
-            <img id="animDropItem" class="vending-item-drop" src="/images/ropes.svg" alt="Item"/>
-          </div>
-          <div class="vending-tray-bin">
-            <span>⬇️</span>
-            <span data-i18n-en="COLLECTION TRAY - TAKE MATERIAL" data-i18n-te="కలెక్షన్ ట్రే - మెటీరియల్ తీసుకోండి">COLLECTION TRAY - TAKE MATERIAL</span>
-            <span>⬇️</span>
-          </div>
-        </div>
-
-        <div style="color:#34d399; font-weight:700; font-size:1.05rem; margin-top:12px;">
-          ✓ <span data-i18n-en="Stock deducted & Transaction logged!" data-i18n-te="స్టాక్ తగ్గించబడింది & నమోదు చేయబడింది!">Stock deducted & Transaction logged!</span>
+    <!-- TAB 4: Activity Log -->
+    <div id="tab-logs" class="admin-tab-pane hidden rounded-xl bg-card border border-line p-5 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h3 class="font-bold text-lg text-ink">Item Withdrawals &amp; Location Changes</h3>
+        <div class="flex items-center gap-2">
+          <label for="auditCustomerFilter" class="text-xs font-semibold text-ink-muted">Filter by Person:</label>
+          <select id="auditCustomerFilter" onchange="window.kiosk.loadAdminLogs()" class="px-3 py-1.5 rounded-lg bg-surface border border-line text-sm text-ink focus:border-gold focus:outline-none">
+            <option value="all">All Customers &amp; Owner</option>
+          </select>
         </div>
       </div>
+      <div class="overflow-x-auto">
+        <table class="godown-table">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Customer</th>
+              <th>Action</th>
+              <th>Item</th>
+              <th>Qty</th>
+              <th>Left</th>
+              <th>Location</th>
+              <th>Verified By</th>
+            </tr>
+          </thead>
+          <tbody id="adminLogsTbody"></tbody>
+        </table>
+      </div>
+    </div>
 
+    <!-- TAB 5: System Info (Tucked neatly away from main customer view) -->
+    <div id="tab-hardware" class="admin-tab-pane hidden rounded-xl bg-card border border-line p-5 shadow-sm">
+      <h3 class="font-bold text-lg text-ink mb-1">System &amp; Hardware Connection Status</h3>
+      <p class="text-xs text-ink-muted mb-5">Technical status of your vending controller board and kiosk connection.</p>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="p-4 rounded-xl bg-surface border border-line">
+          <h4 class="font-bold text-sm text-ink">Controller Board Connection</h4>
+          <p class="text-xs text-ink-muted mt-1">Bridges keypad, Telugu/English voice input, and inventory database.</p>
+          <p class="font-mono text-xs font-bold text-success mt-2">● ONLINE &amp; READY</p>
+        </div>
+        <div class="p-4 rounded-xl bg-surface border border-line">
+          <h4 class="font-bold text-sm text-ink">Dispenser Motor Relays</h4>
+          <p class="text-xs text-ink-muted mt-1">Triggers release motor when PIN or voice password is verified.</p>
+          <p id="providerCoilStatus" class="font-mono text-xs font-bold text-success mt-2">● RELAYS READY</p>
+        </div>
+        <div class="p-4 rounded-xl bg-surface border border-line">
+          <h4 class="font-bold text-sm text-ink">Drop Sensor Verification</h4>
+          <p class="text-xs text-ink-muted mt-1">Confirms physical item drop before deducting stock count.</p>
+          <p class="font-mono text-xs font-bold text-success mt-2">● SENSOR ALIGNED</p>
+        </div>
+        <div class="p-4 rounded-xl bg-surface border border-line">
+          <h4 class="font-bold text-sm text-ink">Installable App Status</h4>
+          <p class="text-xs text-ink-muted mt-1">Supports offline caching, standalone desktop app, and mobile home-screen install.</p>
+          <p class="font-mono text-xs font-bold text-gold mt-2">● PWA READY</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: TAKE ITEM / VERIFY PIN OR VOICE                    -->
+  <!-- ========================================================= -->
+  <div class="modal-overlay" id="dispenseModal">
+    <div class="w-full max-w-[500px] rounded-2xl bg-card border border-line shadow-xl overflow-hidden max-h-[92vh] overflow-y-auto">
+      <div class="h-1.5 bg-gold w-full"></div>
+      <div class="p-6">
+        <div id="dispenseAuthWrapper">
+          <div class="flex items-center justify-between mb-4 pb-3 border-b border-line">
+            <div>
+              <span id="dispenseCustomerBadge" class="font-mono text-[11px] font-bold text-gold uppercase">CONFIRM ORDER</span>
+              <h3 class="font-headline text-[24px] font-bold text-ink" data-i18n-en="Verify Password to Take Item" data-i18n-te="వస్తువు తీసుకోవడానికి పాస్‌వర్డ్ నిర్ధారించండి">
+                Verify Password to Take Item
+              </h3>
+            </div>
+            <button type="button" id="closeDispenseModalBtn" class="w-8 h-8 rounded-lg bg-surface border border-line text-ink-muted hover:text-ink flex items-center justify-center">
+              <span class="material-symbols-outlined">close</span>
+            </button>
+          </div>
+
+          <div id="dispenseSummaryList" class="flex flex-col gap-2.5 mb-4"></div>
+
+          <p class="text-center text-xs text-ink-muted mb-2" data-i18n-en="Enter your PIN or speak your password in English / Telugu" data-i18n-te="మీ పిన్ నొక్కండి లేదా తెలుగు / ఇంగ్లీష్‌లో పాస్‌వర్డ్ చెప్పండి">
+            Enter your PIN or speak your password in English / Telugu
+          </p>
+
+          <div class="flex justify-center gap-4 my-4">
+            <div class="pin-dot dispense-pin-dot"></div>
+            <div class="pin-dot dispense-pin-dot"></div>
+            <div class="pin-dot dispense-pin-dot"></div>
+            <div class="pin-dot dispense-pin-dot"></div>
+          </div>
+
+          <div id="dispenseNumpad" class="grid grid-cols-3 gap-2.5 max-w-[270px] mx-auto">
+            <button type="button" class="kiosk-key" data-num="1">1</button>
+            <button type="button" class="kiosk-key" data-num="2">2</button>
+            <button type="button" class="kiosk-key" data-num="3">3</button>
+            <button type="button" class="kiosk-key" data-num="4">4</button>
+            <button type="button" class="kiosk-key" data-num="5">5</button>
+            <button type="button" class="kiosk-key" data-num="6">6</button>
+            <button type="button" class="kiosk-key" data-num="7">7</button>
+            <button type="button" class="kiosk-key" data-num="8">8</button>
+            <button type="button" class="kiosk-key" data-num="9">9</button>
+            <button type="button" class="kiosk-key key-clear" id="dispensePinClear">CLEAR</button>
+            <button type="button" class="kiosk-key" data-num="0">0</button>
+            <button type="button" class="kiosk-key key-enter" id="dispensePinSubmit">CONFIRM</button>
+          </div>
+
+          <div class="audio-visualizer mt-3" id="dispenseVisualizer">
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+          </div>
+
+          <button type="button" id="dispenseVoiceBtn" class="voice-action-btn w-full max-w-[270px] mx-auto mt-2 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-ink text-white font-semibold text-sm hover:bg-zinc-800 transition-colors">
+            <span class="material-symbols-outlined text-[18px] text-gold-bright" aria-hidden="true">mic</span>
+            <span class="btn-voice-text" data-i18n-en="Speak Password (Voice)" data-i18n-te="వాయిస్ పాస్‌వర్డ్ చెప్పండి">Speak Password (Voice)</span>
+          </button>
+        </div>
+
+        <div id="dispenseSimWrapper" class="hidden text-center py-2">
+          <span class="font-mono text-xs font-bold text-gold uppercase">Releasing Item</span>
+          <h3 class="font-headline text-[28px] font-bold text-ink mt-1" data-i18n-en="Dispensing Your Item..." data-i18n-te="వస్తువు విడుదల అవుతోంది...">
+            Dispensing Your Item...
+          </h3>
+          <p class="text-xs text-ink-muted mb-4" data-i18n-en="Please collect from the tray below" data-i18n-te="దయచేసి క్రింది ట్రే నుండి తీసుకోండి">
+            Please collect from the tray below
+          </p>
+
+          <div class="vending-box-sim mb-4">
+            <div class="vending-shelf">
+              <div class="vending-coil" id="animCoil"></div>
+              <img id="animDropItem" class="vending-item-drop" src="/images/ropes.svg" alt="Dispensing Item">
+            </div>
+            <div class="vending-tray-bin">
+              <span class="material-symbols-outlined text-[18px]">arrow_downward</span>
+              <span data-i18n-en="COLLECTION TRAY · TAKE ITEM" data-i18n-te="కలెక్షన్ ట్రే · వస్తువు తీసుకోండి">COLLECTION TRAY · TAKE ITEM</span>
+              <span class="material-symbols-outlined text-[18px]">arrow_downward</span>
+            </div>
+          </div>
+
+          <p class="font-bold text-sm text-success">
+            ✓ <span data-i18n-en="Done! Stock count updated." data-i18n-te="పూర్తయింది! స్టాక్ అప్‌డేట్ చేయబడింది.">Done! Stock count updated.</span>
+          </p>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- MODAL: WAREHOUSE FACILITY MAP -->
+  <!-- ========================================================= -->
+  <!-- MODAL: OWNER / ADMIN LOGIN                                -->
+  <!-- ========================================================= -->
+  <div class="modal-overlay" id="adminPinModal">
+    <div class="w-full max-w-[380px] rounded-2xl bg-card border border-line shadow-xl overflow-hidden">
+      <div class="h-1.5 bg-gold w-full"></div>
+      <div class="p-6">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-headline text-[24px] font-bold text-ink flex items-center gap-2">
+            <span class="material-symbols-outlined text-gold">admin_panel_settings</span>
+            <span>Owner / Admin Login</span>
+          </h3>
+          <button type="button" onclick="window.kiosk.closeModal('adminPinModal')" class="text-ink-muted hover:text-ink">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+        <p class="text-xs text-ink-muted mb-4">Enter your Owner / Admin PIN to add products, upload photos/CSVs, manage locations, and view low-stock alerts.</p>
+        <form onsubmit="event.preventDefault(); window.kiosk.submitAdminPinModal();">
+          <input type="password" id="adminPinInput" placeholder="Enter Admin PIN" class="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-line text-ink font-mono text-lg tracking-widest focus:border-gold focus:ring-gold focus:outline-none mb-4">
+          <div class="flex gap-2.5">
+            <button type="button" onclick="window.kiosk.closeModal('adminPinModal')" class="flex-1 px-4 py-2.5 rounded-lg bg-surface border border-line text-ink font-semibold text-sm">Cancel</button>
+            <button type="submit" class="flex-1 px-4 py-2.5 rounded-lg bg-gold text-ink font-bold text-sm hover:bg-gold-bright">Open Dashboard</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: ADD / EDIT CUSTOMER                                -->
+  <!-- ========================================================= -->
+  <div class="modal-overlay" id="customerModal">
+    <div class="w-full max-w-[500px] rounded-2xl bg-card border border-line shadow-xl overflow-hidden max-h-[90vh] overflow-y-auto">
+      <div class="h-1.5 bg-gold w-full"></div>
+      <div class="p-6">
+        <div class="flex items-center justify-between mb-4 pb-3 border-b border-line">
+          <h3 id="customerModalTitle" class="font-headline text-[24px] font-bold text-ink">Add Customer / Worker</h3>
+          <button type="button" onclick="window.kiosk.closeModal('customerModal')" class="text-ink-muted hover:text-ink">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+        <form id="customerForm" onsubmit="event.preventDefault(); window.kiosk.saveCustomerForm();" class="flex flex-col gap-3">
+          <input type="hidden" id="custFormId">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-bold text-ink block mb-1">Full Name / Business (English) *</label>
+              <input type="text" id="custFormName" required placeholder="e.g. Sri Sai Builders" class="w-full px-3 py-2 rounded-lg bg-surface border border-line text-sm text-ink focus:border-gold focus:ring-gold">
+            </div>
+            <div>
+              <label class="text-xs font-bold text-ink block mb-1">Name in Telugu (తెలుగు)</label>
+              <input type="text" id="custFormNameTe" placeholder="ఉదా. శ్రీ సాయి బిల్డర్స్" class="w-full px-3 py-2 rounded-lg bg-surface border border-line text-sm text-ink focus:border-gold focus:ring-gold">
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-bold text-ink block mb-1">Department / Site</label>
+              <input type="text" id="custFormDept" placeholder="e.g. Site B · Rigging" class="w-full px-3 py-2 rounded-lg bg-surface border border-line text-sm text-ink">
+            </div>
+            <div>
+              <label class="text-xs font-bold text-ink block mb-1">Phone Number</label>
+              <input type="text" id="custFormPhone" placeholder="+91 98..." class="w-full px-3 py-2 rounded-lg bg-surface border border-line text-sm text-ink">
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-bold text-ink block mb-1">Unique PIN (4-6 Digits) *</label>
+              <input type="text" id="custFormPin" required maxlength="6" pattern="[0-9]{4,6}" placeholder="e.g. 4444" class="w-full px-3 py-2 rounded-lg bg-surface border border-line font-mono text-sm font-bold text-ink">
+            </div>
+            <div>
+              <label class="text-xs font-bold text-ink block mb-1">Monthly Limit (Items)</label>
+              <input type="number" id="custFormLimit" value="100" min="1" class="w-full px-3 py-2 rounded-lg bg-surface border border-line font-mono text-sm text-ink">
+            </div>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-ink block mb-1">Voice Passwords (comma separated, EN/TE)</label>
+            <input type="text" id="custFormVoices" placeholder="e.g. sai, సాయి, 4444" class="w-full px-3 py-2 rounded-lg bg-surface border border-line text-sm text-ink">
+          </div>
+          <div class="flex gap-2.5 mt-3 pt-3 border-t border-line">
+            <button type="button" onclick="window.kiosk.closeModal('customerModal')" class="flex-1 px-4 py-2.5 rounded-lg bg-surface border border-line text-ink font-semibold text-sm">Cancel</button>
+            <button type="submit" class="flex-1 px-4 py-2.5 rounded-lg bg-gold text-ink font-bold text-sm hover:bg-gold-bright">Save Customer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: GUIDED ADD / EDIT ITEM (PHOTO + TYPE + LOCATION)   -->
+  <!-- ========================================================= -->
+  <div class="modal-overlay" id="productModal">
+    <div class="w-full max-w-[600px] rounded-2xl bg-card border border-line shadow-xl overflow-hidden max-h-[92vh] overflow-y-auto">
+      <div class="h-1.5 bg-gold w-full"></div>
+      <div class="p-6">
+        <div class="flex items-center justify-between mb-4 pb-3 border-b border-line">
+          <div>
+            <span class="font-mono text-[11px] font-bold text-gold uppercase">WAY 1 · SINGLE ITEM ENTRY</span>
+            <h3 id="productModalTitle" class="font-headline text-[24px] font-bold text-ink">Add Item to Godown</h3>
+          </div>
+          <button type="button" onclick="window.kiosk.closeModal('productModal')" class="text-ink-muted hover:text-ink">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+
+        <form id="productForm" onsubmit="event.preventDefault(); window.kiosk.saveProductForm();" class="flex flex-col gap-4">
+          <input type="hidden" id="prodFormId">
+
+          <!-- Step 1: Photo -->
+          <div class="p-3.5 rounded-xl bg-gold-soft border border-gold-border flex flex-col gap-2">
+            <label class="text-xs font-bold text-ink uppercase tracking-wide">1. Item Photo (Take Photo or Choose Image)</label>
+            <div class="flex flex-wrap items-center gap-3">
+              <img id="prodFormPreview" src="/images/toolkit.svg" alt="Preview" class="w-16 h-16 rounded-lg object-cover bg-white border border-gold-border shrink-0">
+              <div class="flex-1 min-w-[200px] flex flex-col gap-2">
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="document.getElementById('prodPhotoCamera').click()" class="px-3 py-1.5 rounded-lg bg-ink text-white font-semibold text-xs inline-flex items-center gap-1 hover:bg-zinc-800">
+                    <span>📷</span><span>Take Photo</span>
+                  </button>
+                  <input type="file" id="prodPhotoCamera" accept="image/*" capture="environment" class="hidden" onchange="window.kiosk.handleProductPhotoUpload(event)">
+
+                  <button type="button" onclick="document.getElementById('prodPhotoFile').click()" class="px-3 py-1.5 rounded-lg bg-white border border-line text-ink font-semibold text-xs inline-flex items-center gap-1 hover:bg-gold-tint">
+                    <span>🖼️</span><span>Upload Image</span>
+                  </button>
+                  <input type="file" id="prodPhotoFile" accept="image/*" class="hidden" onchange="window.kiosk.handleProductPhotoUpload(event)">
+
+                  <select id="prodFormImagePreset" onchange="window.kiosk.applyPresetImage(this.value)" class="px-2.5 py-1.5 rounded-lg bg-white border border-line text-xs text-ink">
+                    <option value="/images/ropes.svg">Icon: Ropes</option>
+                    <option value="/images/helmet.svg">Icon: Helmet</option>
+                    <option value="/images/gloves.svg">Icon: Gloves</option>
+                    <option value="/images/belts.svg">Icon: Belt</option>
+                    <option value="/images/torch.svg">Icon: Torch</option>
+                    <option value="/images/toolkit.svg">Icon: Tool Kit</option>
+                  </select>
+                </div>
+                <input type="text" id="prodFormImageUrl" oninput="document.getElementById('prodFormPreview').src=this.value || '/images/toolkit.svg'" placeholder="Or paste an image URL" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-line text-xs text-ink">
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: Name & Item Type -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-bold text-ink block mb-1">2. Item Name (English) *</label>
+              <input type="text" id="prodFormNameEn" required placeholder="e.g. Heavy Duty Ropes" class="w-full px-3 py-2 rounded-lg bg-surface border border-line text-sm text-ink focus:border-gold focus:ring-gold">
+            </div>
+            <div>
+              <label class="text-xs font-bold text-ink block mb-1">Item Name (Telugu / తెలుగు)</label>
+              <input type="text" id="prodFormNameTe" placeholder="ఉదా. భారీ తాళ్లు" class="w-full px-3 py-2 rounded-lg bg-surface border border-line text-sm text-ink focus:border-gold focus:ring-gold">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-bold text-ink block mb-1">Item Type / Category *</label>
+              <select id="prodFormCategory" onchange="window.kiosk.toggleCustomCategory(this.value)" class="w-full px-3 py-2 rounded-lg bg-surface border border-line text-sm text-ink focus:border-gold focus:ring-gold">
+                <option value="Lifting & Rigging">Lifting &amp; Rigging (తాళ్లు / లిఫ్టింగ్)</option>
+                <option value="Safety Equipment (PPE)">Safety Equipment (రక్షణ పరికరాలు)</option>
+                <option value="Hand Tools">Hand Tools (చేతి పనిముట్లు)</option>
+                <option value="Lighting & Electrical">Lighting &amp; Electrical (లైటింగ్ / ఎలక్ట్రికల్)</option>
+                <option value="Securing & Fastening">Securing &amp; Fastening (బెల్టులు / బిగింపు)</option>
+                <option value="Hardware & Fasteners">Hardware &amp; Fasteners (హార్డ్‌వేర్)</option>
+                <option value="General">General Supply (సాధారణ సరుకులు)</option>
+                <option value="CUSTOM">Other (Type Custom)...</option>
+              </select>
+              <input type="text" id="prodFormCategoryCustom" hidden placeholder="Enter custom item type" class="mt-2 w-full px-3 py-2 rounded-lg bg-surface border border-gold text-sm text-ink">
+            </div>
+            <div>
+              <label class="text-xs font-bold text-ink block mb-1">Who Can See This Item?</label>
+              <select id="prodFormCustomerScope" class="w-full px-3 py-2 rounded-lg bg-surface border border-line text-sm text-ink">
+                <option value="ALL">All Customers (Shared)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Step 3: Quantity, Unit & Alert Limit -->
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label class="text-xs font-bold text-ink block mb-1">3. Quantity *</label>
+              <input type="number" id="prodFormQty" required min="0" class="w-full px-3 py-2 rounded-lg bg-surface border border-line font-mono text-sm font-bold text-ink">
+            </div>
+            <div>
+              <label class="text-xs font-bold text-ink block mb-1">Unit</label>
+              <input type="text" id="prodFormUnit" value="Pieces" placeholder="Pieces / Bundles" class="w-full px-3 py-2 rounded-lg bg-surface border border-line text-sm text-ink">
+            </div>
+            <div>
+              <label class="text-xs font-bold text-danger block mb-1">Low Stock Alert (&le; X) *</label>
+              <input type="number" id="prodFormThreshold" required min="1" class="w-full px-3 py-2 rounded-lg bg-danger-soft border border-red-200 font-mono text-sm font-bold text-danger">
+            </div>
+          </div>
+
+          <!-- Step 4: Location -->
+          <div class="p-3.5 rounded-xl bg-surface border border-line flex flex-col gap-2.5">
+            <label class="text-xs font-bold text-ink uppercase tracking-wide">4. Where Is It Located in Godown?</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-semibold text-ink-muted block mb-1">Godown Building</label>
+                <select id="prodFormGodown" class="w-full px-3 py-2 rounded-lg bg-white border border-line text-sm text-ink">
+                  <option value="Godown 1">Godown 1</option>
+                  <option value="Godown 2">Godown 2</option>
+                  <option value="Godown 3">Godown 3</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-ink-muted block mb-1">Exact Spot / Corner / Rack *</label>
+                <input type="text" id="prodFormLocationEn" required placeholder="e.g. Godown 1 - Left Corner (Bay A-01)" class="w-full px-3 py-2 rounded-lg bg-white border border-line text-sm text-ink focus:border-gold focus:ring-gold">
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-ink-muted block mb-1">Location in Telugu (గోడౌన్ స్థానం)</label>
+              <input type="text" id="prodFormLocationTe" placeholder="ఉదా. గోడౌన్ 1 - ఎడమ మూల (బే A-01)" class="w-full px-3 py-2 rounded-lg bg-white border border-line text-sm text-ink">
+            </div>
+          </div>
+
+          <div class="flex gap-2.5 pt-2 border-t border-line">
+            <button type="button" onclick="window.kiosk.closeModal('productModal')" class="flex-1 px-4 py-2.5 rounded-lg bg-surface border border-line text-ink font-semibold text-sm">Cancel</button>
+            <button type="submit" class="flex-1 px-4 py-2.5 rounded-lg bg-gold text-ink font-bold text-sm hover:bg-gold-bright shadow-sm">Save Item to Godown</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: CUSTOMER PERSONAL HISTORY                          -->
+  <!-- ========================================================= -->
+  <div class="modal-overlay" id="customerHistoryModal">
+    <div class="w-full max-w-[680px] rounded-2xl bg-card border border-line shadow-xl overflow-hidden max-h-[88vh] overflow-y-auto">
+      <div class="h-1.5 bg-gold w-full"></div>
+      <div class="p-6">
+        <div class="flex items-center justify-between mb-4 pb-3 border-b border-line">
+          <div>
+            <span id="historyModalCustCode" class="font-mono text-xs font-bold text-gold">CUST-01</span>
+            <h3 id="historyModalTitle" class="font-headline text-[24px] font-bold text-ink">My Dispense History</h3>
+          </div>
+          <button type="button" onclick="window.kiosk.closeModal('customerHistoryModal')" class="text-ink-muted hover:text-ink">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="godown-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Item</th>
+                <th>Qty</th>
+                <th>Location</th>
+                <th>Verified</th>
+              </tr>
+            </thead>
+            <tbody id="customerHistoryTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: WAREHOUSE MAP                                      -->
+  <!-- ========================================================= -->
   <div class="modal-overlay" id="warehouseMapModal">
-    <div class="modal-content" style="max-width:760px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-        <h3 style="font-size:1.3rem; font-weight:800; color:#fff;">Warehouse Facility & Storage Map</h3>
-        <button onclick="document.getElementById('warehouseMapModal').classList.remove('active')" style="background:transparent; border:none; color:#94a3b8; font-size:1.6rem; cursor:pointer;">&times;</button>
+    <div class="w-full max-w-[760px] rounded-2xl bg-card border border-line shadow-xl overflow-hidden">
+      <div class="h-1.5 bg-gold w-full"></div>
+      <div class="p-6">
+        <div class="flex items-center justify-between mb-4 pb-3 border-b border-line">
+          <h3 class="font-headline text-[24px] font-bold text-ink">Godown Facility &amp; Storage Map</h3>
+          <button type="button" onclick="window.kiosk.closeModal('warehouseMapModal')" class="text-ink-muted hover:text-ink">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+        <div class="rounded-xl overflow-hidden border border-line bg-ink">
+          <img src="/images/warehouse-map.svg" alt="Warehouse Map" class="w-full block">
+        </div>
+        <p class="text-xs text-ink-muted mt-3 text-center">
+          Ropes are stationed in <strong>Godown 1 (Left Corner)</strong>. Other items are mapped across Godown 1, 2, and 3.
+        </p>
       </div>
-      <div style="border-radius:12px; overflow:hidden; border:1px solid #334155;">
-        <img src="/images/warehouse-map.svg" alt="Warehouse Map" style="width:100%; display:block;"/>
-      </div>
-      <p style="color:#94a3b8; font-size:0.82rem; margin-top:12px; text-align:center;">
-        Ropes are stationed in <strong>Godown 1 (Left Corner)</strong>. Other tools are stationed across Godown 2 and 3.
-      </p>
     </div>
   </div>
 
-  <!-- STATUS TOAST -->
   <div id="statusToast" class="status-toast"></div>
-
-  <style>
-    .status-toast {
-      position: fixed;
-      bottom: 30px;
-      right: 30px;
-      background: #1e293b;
-      color: #fff;
-      padding: 14px 22px;
-      border-radius: 12px;
-      border: 1px solid #334155;
-      font-weight: 600;
-      font-size: 0.92rem;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
-      z-index: 999;
-      transform: translateY(100px);
-      opacity: 0;
-      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    .status-toast.show {
-      transform: translateY(0);
-      opacity: 1;
-    }
-    .status-toast.toast-success {
-      background: #064e3b;
-      border-color: #10b981;
-      color: #6ee7b7;
-    }
-    .status-toast.toast-danger {
-      background: #7f1d1d;
-      border-color: #ef4444;
-      color: #fca5a5;
-    }
-    .status-toast.toast-warning {
-      background: #78350f;
-      border-color: #f59e0b;
-      color: #fde68a;
-    }
-    .status-toast.toast-info {
-      background: #0c4a6e;
-      border-color: #0284c7;
-      color: #7dd3fc;
-    }
-  </style>
-
   <script src="app.js"></script>
 </body>
 </html>
