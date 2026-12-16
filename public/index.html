@@ -281,7 +281,7 @@
               <span class="material-symbols-outlined text-[18px] text-ink-muted absolute left-3 top-2.5" aria-hidden="true">search</span>
               <input type="text" id="catalogSearchInput" oninput="window.kiosk.handleSearch(this.value)" placeholder="Search item, type, or godown..." class="pl-9 pr-3 py-2 rounded-lg bg-surface border border-line text-sm text-ink placeholder-ink-muted focus:border-gold focus:ring-gold focus:outline-none w-56">
             </div>
-            <button type="button" id="openTrayBtn" onclick="window.kiosk.openTrayCheckout()" class="hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gold text-ink font-bold text-sm hover:bg-gold-bright shadow-sm transition-colors">
+            <button type="button" id="openTrayBtn" hidden onclick="window.kiosk.openTrayCheckout()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gold text-ink font-bold text-sm hover:bg-gold-bright shadow-sm transition-colors">
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">shopping_basket</span>
               <span id="trayBtnLabel">Take Selected (0)</span>
             </button>
@@ -321,6 +321,26 @@
       </button>
     </div>
 
+    <!-- ADMIN ONLY OVERVIEW METRICS BAR -->
+    <section id="adminOverviewBar" hidden class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div class="rounded-xl bg-card border border-line p-4 shadow-sm">
+        <span class="font-mono text-[11px] font-bold text-ink-muted uppercase">Total Owners / Shops</span>
+        <div id="ovTotalOwners" class="font-headline text-[32px] font-bold text-ink mt-1">0</div>
+      </div>
+      <div class="rounded-xl bg-card border border-line p-4 shadow-sm">
+        <span class="font-mono text-[11px] font-bold text-ink-muted uppercase">Total Products</span>
+        <div id="ovTotalProducts" class="font-headline text-[32px] font-bold text-ink mt-1">0</div>
+      </div>
+      <div class="rounded-xl bg-gold-soft border border-gold-border p-4 shadow-sm">
+        <span class="font-mono text-[11px] font-bold text-ink uppercase">Total Units In Stock</span>
+        <div id="ovTotalUnits" class="font-headline text-[32px] font-bold text-ink mt-1">0</div>
+      </div>
+      <div class="rounded-xl bg-danger-soft border border-red-200 p-4 shadow-sm">
+        <span class="font-mono text-[11px] font-bold text-danger uppercase">Active Low-Stock Alerts</span>
+        <div id="ovTotalAlerts" class="font-headline text-[32px] font-bold text-danger mt-1">0</div>
+      </div>
+    </section>
+
     <!-- PROMINENT "2 EASY WAYS TO ADD DATA" PANEL -->
     <section class="rounded-2xl bg-card border-2 border-gold p-5 shadow-sm mb-6">
       <div class="flex flex-wrap items-center justify-between gap-4">
@@ -355,7 +375,7 @@
       </div>
     </section>
 
-    <!-- Clean Role-Aware Tabs -->
+    <!-- Clean Role-Aware Tabs (hidden attribute guarantees strict isolation) -->
     <div class="flex flex-wrap gap-2 mb-5">
       <button type="button" class="admin-tab-btn active px-4 py-2.5 rounded-lg bg-ink text-white font-semibold text-sm inline-flex items-center gap-2 shadow-sm" data-tab="inventory" onclick="window.kiosk.switchAdminTab('inventory')">
         <span class="material-symbols-outlined text-[18px] text-gold-bright" aria-hidden="true">inventory_2</span>
@@ -366,12 +386,12 @@
         <span>Low Stock Alerts (<span class="alert-count-badge">0</span>)</span>
       </button>
       <!-- OWNER ONLY: Change Two Passwords -->
-      <button type="button" id="tabBtnPasswords" class="admin-tab-btn px-4 py-2.5 rounded-lg bg-card text-ink border border-line font-semibold text-sm inline-flex items-center gap-2 hover:bg-gold-soft" data-tab="passwords" onclick="window.kiosk.switchAdminTab('passwords')">
+      <button type="button" id="tabBtnPasswords" hidden class="admin-tab-btn px-4 py-2.5 rounded-lg bg-card text-ink border border-line font-semibold text-sm inline-flex items-center gap-2 hover:bg-gold-soft" data-tab="passwords" onclick="window.kiosk.switchAdminTab('passwords')">
         <span class="material-symbols-outlined text-[18px] text-gold" aria-hidden="true">key</span>
         <span>Change Passwords</span>
       </button>
-      <!-- SUPER ADMIN (US) ONLY: List of All Owners & Passwords -->
-      <button type="button" id="tabBtnCustomers" class="admin-tab-btn px-4 py-2.5 rounded-lg bg-card text-ink border border-line font-semibold text-sm inline-flex items-center gap-2 hover:bg-gold-soft" data-tab="customers" onclick="window.kiosk.switchAdminTab('customers')">
+      <!-- ADMIN (US) ONLY: List of All Owners & Passwords -->
+      <button type="button" id="tabBtnCustomers" hidden class="admin-tab-btn px-4 py-2.5 rounded-lg bg-card text-ink border border-line font-semibold text-sm inline-flex items-center gap-2 hover:bg-gold-soft" data-tab="customers" onclick="window.kiosk.switchAdminTab('customers')">
         <span class="material-symbols-outlined text-[18px] text-gold" aria-hidden="true">groups</span>
         <span>Owners &amp; Passwords (<span id="providerCustomerCount">0</span>)</span>
       </button>
@@ -379,7 +399,7 @@
         <span class="material-symbols-outlined text-[18px] text-gold" aria-hidden="true">history</span>
         <span>Activity Log</span>
       </button>
-      <button type="button" id="tabBtnHardware" class="admin-tab-btn px-4 py-2.5 rounded-lg bg-card text-ink border border-line font-semibold text-sm inline-flex items-center gap-2 hover:bg-gold-soft" data-tab="hardware" onclick="window.kiosk.switchAdminTab('hardware')">
+      <button type="button" id="tabBtnHardware" hidden class="admin-tab-btn px-4 py-2.5 rounded-lg bg-card text-ink border border-line font-semibold text-sm inline-flex items-center gap-2 hover:bg-gold-soft" data-tab="hardware" onclick="window.kiosk.switchAdminTab('hardware')">
         <span class="material-symbols-outlined text-[18px] text-ink-muted" aria-hidden="true">settings</span>
         <span>System Info</span>
       </button>
@@ -389,8 +409,14 @@
     <div id="tab-inventory" class="admin-tab-pane rounded-xl bg-card border border-line p-5 shadow-sm">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <h3 class="font-bold text-lg text-ink">Godown Inventory List</h3>
+          <h3 id="inventoryHeading" class="font-bold text-lg text-ink">Godown Inventory List</h3>
           <p class="text-xs text-ink-muted">See each item's photo, type, godown location, stock quantity, and low-stock alert limit.</p>
+        </div>
+        <div id="adminInventoryOwnerFilterWrapper" hidden class="flex items-center gap-2">
+          <label for="adminInventoryOwnerFilter" class="text-xs font-semibold text-ink-muted">Filter Shop:</label>
+          <select id="adminInventoryOwnerFilter" onchange="window.kiosk.renderAdminInventory()" class="px-3 py-1.5 rounded-lg bg-surface border border-line text-sm text-ink focus:border-gold focus:outline-none">
+            <option value="all">All Shops / Owners</option>
+          </select>
         </div>
       </div>
       <div class="overflow-x-auto">
@@ -849,10 +875,10 @@
               </select>
               <input type="text" id="prodFormCategoryCustom" hidden placeholder="Enter custom item type" class="mt-2 w-full px-3 py-2 rounded-lg bg-surface border border-gold text-sm text-ink">
             </div>
-            <div>
-              <label class="text-xs font-bold text-ink block mb-1">Who Can See This Item?</label>
+            <div id="prodScopeFieldWrapper" hidden>
+              <label class="text-xs font-bold text-ink block mb-1">Assign to Shop / Owner</label>
               <select id="prodFormCustomerScope" class="w-full px-3 py-2 rounded-lg bg-surface border border-line text-sm text-ink">
-                <option value="ALL">All Customers (Shared)</option>
+                <option value="ALL">All Shops (Shared)</option>
               </select>
             </div>
           </div>

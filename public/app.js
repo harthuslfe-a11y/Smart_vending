@@ -72,7 +72,7 @@ const DEFAULT_KIOSK_DB = {
       shortLocation: "GODOWN 1 · LEFT CORNER",
       godown: "Godown 1",
       spot: "Left Corner",
-      customerScope: "ALL",
+      customerScope: "cust_1",
       quantity: 14,
       minThreshold: 5,
       unit: "Bundles",
@@ -93,7 +93,7 @@ const DEFAULT_KIOSK_DB = {
       shortLocation: "GODOWN 2 · RACK A3",
       godown: "Godown 2",
       spot: "Rack A3",
-      customerScope: "ALL",
+      customerScope: "cust_1",
       quantity: 8,
       minThreshold: 5,
       unit: "Pieces",
@@ -114,7 +114,7 @@ const DEFAULT_KIOSK_DB = {
       shortLocation: "GODOWN 1 · SHELF 2",
       godown: "Godown 1",
       spot: "Shelf 2",
-      customerScope: "ALL",
+      customerScope: "cust_1",
       quantity: 4,
       minThreshold: 6,
       unit: "Pairs",
@@ -135,7 +135,7 @@ const DEFAULT_KIOSK_DB = {
       shortLocation: "GODOWN 3 · BAY 4",
       godown: "Godown 3",
       spot: "Bay 4",
-      customerScope: "ALL",
+      customerScope: "cust_2",
       quantity: 18,
       minThreshold: 5,
       unit: "Pieces",
@@ -156,7 +156,7 @@ const DEFAULT_KIOSK_DB = {
       shortLocation: "GODOWN 1 · RIGHT BIN 05",
       godown: "Godown 1",
       spot: "Right Bin 05",
-      customerScope: "ALL",
+      customerScope: "cust_2",
       quantity: 3,
       minThreshold: 5,
       unit: "Pieces",
@@ -177,7 +177,7 @@ const DEFAULT_KIOSK_DB = {
       shortLocation: "GODOWN 2 · SECTION B",
       godown: "Godown 2",
       spot: "Section B Locker 08",
-      customerScope: "ALL",
+      customerScope: "cust_3",
       quantity: 9,
       minThreshold: 4,
       unit: "Sets",
@@ -219,7 +219,7 @@ const DEFAULT_KIOSK_DB = {
 
 class KioskLocalStore {
   constructor() {
-    this.storageKey = 'GODOWNOS_OWNER_TWOPWD_V5';
+    this.storageKey = 'GODOWNOS_SHOP_ISOLATED_V6';
     this.init();
   }
 
@@ -365,13 +365,20 @@ class KioskLocalStore {
     };
   }
 
-  getAlerts() {
+  getAlerts(customerId = null) {
     const db = this.getData();
     return (db.products || [])
-      .filter(p => p.quantity <= (p.minThreshold || 5))
+      .filter(p => {
+        if (p.quantity > (p.minThreshold || 5)) return false;
+        if (customerId) {
+          return !p.customerScope || p.customerScope === 'ALL' || p.customerScope === customerId;
+        }
+        return true;
+      })
       .map(p => ({
         id: 'alert_' + p.id,
         productId: p.id,
+        customerScope: p.customerScope || 'ALL',
         productName: `${p.nameEn} (${p.nameTe || ''})`,
         currentQuantity: p.quantity,
         minThreshold: p.minThreshold || 5,
@@ -578,7 +585,9 @@ class VendingKioskApp {
       this.renderAdminCustomers();
       this.populateAuditCustomerFilter();
       this.populateProductCustomerScopeDropdown();
+      this.populateInventoryOwnerFilter();
     }
+    this.updateAdminOverview();
   }
 
   async loadProducts() {
@@ -598,12 +607,19 @@ class VendingKioskApp {
 
     this.updateZoneCounts();
     this.renderProducts();
-    if (this.adminPinVerified) this.renderAdminInventory();
+    if (this.adminRole === 'owner' || this.adminPinVerified) {
+      this.renderAdminInventory();
+    }
+    this.updateAdminOverview();
   }
 
   async loadAlerts() {
+    const ownerScopeId = this.adminRole === 'owner' && this.currentOwnerAccount
+      ? this.currentOwnerAccount.id
+      : null;
     try {
-      const res = await fetch('/api/alerts');
+      const qs = ownerScopeId ? `?customerId=${encodeURIComponent(ownerScopeId)}` : '';
+      const res = await fetch('/api/alerts' + qs);
       if (res.ok) {
         const data = await res.json();
         this.alerts = data.alerts || [];
@@ -611,9 +627,10 @@ class VendingKioskApp {
         throw new Error('Fallback');
       }
     } catch (e) {
-      this.alerts = this.localStore.getAlerts();
+      this.alerts = this.localStore.getAlerts(ownerScopeId);
     }
     this.renderAlerts();
+    this.updateAdminOverview();
   }
 
   // ==================== LOCK & UNLOCK ====================
@@ -935,11 +952,9 @@ class VendingKioskApp {
     const lbl = document.getElementById('trayBtnLabel');
     if (!btn || !lbl) return;
     const total = this.tray.reduce((sum, item) => sum + item.quantity, 0);
+    btn.hidden = total <= 0;
     if (total > 0) {
-      btn.classList.remove('hidden');
       lbl.textContent = `Take Selected (${total})`;
-    } else {
-      btn.classList.add('hidden');
     }
   }
 
@@ -1250,21 +1265,39 @@ class VendingKioskApp {
     const heading = document.getElementById('dashboardHeading');
     const subtitle = document.getElementById('dashboardSubtitle');
 
-    document.getElementById('tabBtnCustomers')?.classList.toggle('hidden', !isSuper);
-    document.getElementById('tabBtnHardware')?.classList.toggle('hidden', !isSuper);
-    document.getElementById('tabBtnPasswords')?.classList.toggle('hidden', isSuper);
+    // Strictly hide/show using HTML hidden attribute ([hidden] { display: none !important; })
+    const btnCustomers = document.getElementById('tabBtnCustomers');
+    const btnHardware = document.getElementById('tabBtnHardware');
+    const btnPasswords = document.getElementById('tabBtnPasswords');
+    const overviewBar = document.getElementById('adminOverviewBar');
+    const invFilterWrap = document.getElementById('adminInventoryOwnerFilterWrapper');
+    const prodScopeWrap = document.getElementById('prodScopeFieldWrapper');
+
+    if (btnCustomers) btnCustomers.hidden = !isSuper;
+    if (btnHardware) btnHardware.hidden = !isSuper;
+    if (btnPasswords) btnPasswords.hidden = isSuper;
+    if (overviewBar) overviewBar.hidden = !isSuper;
+    if (invFilterWrap) invFilterWrap.hidden = !isSuper;
+    if (prodScopeWrap) prodScopeWrap.hidden = !isSuper;
+
+    if (!isSuper) {
+      // Clear any Super Admin rows from DOM when logged in as an Owner
+      const custTbody = document.getElementById('adminCustomersTbody');
+      if (custTbody) custTbody.innerHTML = '';
+    }
+
+    this.updateAdminOverview();
 
     if (isSuper) {
-      if (badge) badge.textContent = 'SUPER ADMIN CONSOLE (SERVICE PROVIDER)';
-      if (heading) heading.textContent = 'All Owners, Passwords & Godown Stock';
-      if (subtitle) subtitle.textContent = 'View all business owners, their Main Owner Passwords, Access Login PINs, and manage inventory.';
+      if (badge) badge.textContent = 'ADMIN CONSOLE · COMPLETE OVERVIEW';
+      if (heading) heading.textContent = 'All Owners, Passwords & Godown Overview';
+      if (subtitle) subtitle.textContent = 'Full overview of every business shop, owner passwords, access PINs, stock, alerts, and logs.';
     } else {
-      const ownerLabel = this.currentOwnerAccount ? `${this.currentOwnerAccount.name} (${this.currentOwnerAccount.code})` : 'Business Owner';
-      if (badge) badge.textContent = `BUSINESS OWNER PANEL · ${ownerLabel.toUpperCase()}`;
-      if (heading) heading.textContent = 'My Stock Details & Password Settings';
-      if (subtitle) subtitle.textContent = 'Add items with photo or CSV, monitor low-stock alerts, and manage your Owner & Access Login passwords.';
+      const ownerLabel = this.currentOwnerAccount ? `${this.currentOwnerAccount.name} (${this.currentOwnerAccount.code})` : 'My Shop';
+      if (badge) badge.textContent = `OWNER PANEL · ${ownerLabel.toUpperCase()}`;
+      if (heading) heading.textContent = `${this.currentOwnerAccount ? this.currentOwnerAccount.name : 'My Shop'} — Stock & Passwords`;
+      if (subtitle) subtitle.textContent = 'View and manage only your shop items, low-stock alerts, activity log, and passwords.';
 
-      // Pre-fill voice keywords & clear password inputs
       const pwdCurr = document.getElementById('pwdCurrentOwnerPin');
       const pwdOwn = document.getElementById('pwdNewOwnerPin');
       const pwdAcc = document.getElementById('pwdNewAccessPin');
@@ -1276,6 +1309,28 @@ class VendingKioskApp {
         pwdVoices.value = (this.currentOwnerAccount.voicePassphrases || []).join(', ');
       }
     }
+  }
+
+  updateAdminOverview() {
+    if (this.adminRole !== 'super_admin') return;
+    const totalUnits = this.products.reduce((s, p) => s + (parseInt(p.quantity, 10) || 0), 0);
+    const elOwners = document.getElementById('ovTotalOwners');
+    const elProds = document.getElementById('ovTotalProducts');
+    const elUnits = document.getElementById('ovTotalUnits');
+    const elAlerts = document.getElementById('ovTotalAlerts');
+    if (elOwners) elOwners.textContent = this.customers.length;
+    if (elProds) elProds.textContent = this.products.length;
+    if (elUnits) elUnits.textContent = totalUnits;
+    if (elAlerts) elAlerts.textContent = this.alerts.length;
+  }
+
+  populateInventoryOwnerFilter() {
+    const sel = document.getElementById('adminInventoryOwnerFilter');
+    if (!sel) return;
+    const curr = sel.value || 'all';
+    sel.innerHTML = `<option value="all">All Shops / Owners</option>` +
+      this.customers.map(c => `<option value="${c.id}">${c.name} (${c.code})</option>`).join('');
+    sel.value = curr;
   }
 
   exitAdminPanel() {
@@ -1352,6 +1407,14 @@ class VendingKioskApp {
   }
 
   switchAdminTab(tabName) {
+    // Enforce strict role separation on tabs
+    if (this.adminRole === 'owner' && (tabName === 'customers' || tabName === 'hardware')) {
+      tabName = 'inventory';
+    }
+    if (this.adminRole === 'super_admin' && tabName === 'passwords') {
+      tabName = 'customers';
+    }
+
     document.querySelectorAll('.admin-tab-btn').forEach(btn => {
       const active = btn.dataset.tab === tabName;
       btn.className = active
@@ -1359,10 +1422,12 @@ class VendingKioskApp {
         : 'admin-tab-btn px-4 py-2.5 rounded-lg bg-card text-ink border border-line font-semibold text-sm inline-flex items-center gap-2 hover:bg-gold-soft';
     });
     document.querySelectorAll('.admin-tab-pane').forEach(pane => {
-      pane.classList.toggle('hidden', pane.id !== `tab-${tabName}`);
+      const show = pane.id === `tab-${tabName}`;
+      pane.hidden = !show;
+      pane.classList.toggle('hidden', !show);
     });
     if (tabName === 'logs') this.loadAdminLogs();
-    if (tabName === 'customers') this.renderAdminCustomers();
+    if (tabName === 'customers' && this.adminRole === 'super_admin') this.renderAdminCustomers();
     if (tabName === 'inventory') this.renderAdminInventory();
   }
 
@@ -1370,9 +1435,17 @@ class VendingKioskApp {
     const tbody = document.getElementById('adminInventoryTbody');
     if (!tbody) return;
 
-    const visibleList = this.adminRole === 'owner' && this.currentOwnerAccount
-      ? this.products.filter(p => !p.customerScope || p.customerScope === 'ALL' || p.customerScope === this.currentOwnerAccount.id)
-      : this.products;
+    let visibleList = this.products;
+    if (this.adminRole === 'owner' && this.currentOwnerAccount) {
+      visibleList = this.products.filter(
+        p => !p.customerScope || p.customerScope === 'ALL' || p.customerScope === this.currentOwnerAccount.id
+      );
+    } else if (this.adminRole === 'super_admin') {
+      const shopFilter = document.getElementById('adminInventoryOwnerFilter')?.value || 'all';
+      if (shopFilter !== 'all') {
+        visibleList = this.products.filter(p => p.customerScope === shopFilter);
+      }
+    }
 
     tbody.innerHTML = visibleList.map(p => {
       const th = p.minThreshold !== undefined ? p.minThreshold : 5;
@@ -1535,11 +1608,15 @@ class VendingKioskApp {
     const qtyVal = parseInt(document.getElementById('prodFormQty').value, 10);
     const thVal = parseInt(document.getElementById('prodFormThreshold').value, 10);
 
+    const scope = this.adminRole === 'owner' && this.currentOwnerAccount
+      ? this.currentOwnerAccount.id
+      : (document.getElementById('prodFormCustomerScope').value || 'ALL');
+
     const payload = {
       nameEn: document.getElementById('prodFormNameEn').value.trim(),
       nameTe: document.getElementById('prodFormNameTe').value.trim(),
       category,
-      customerScope: document.getElementById('prodFormCustomerScope').value || 'ALL',
+      customerScope: scope,
       godown: document.getElementById('prodFormGodown').value,
       image: document.getElementById('prodFormImageUrl').value.trim() || '/images/toolkit.svg',
       location: document.getElementById('prodFormLocationEn').value.trim(),
@@ -1620,6 +1697,9 @@ class VendingKioskApp {
         if (!cols[0]) continue;
         const row = {};
         headers.forEach((h, idx) => { row[h] = cols[idx] || ''; });
+        if (this.adminRole === 'owner' && this.currentOwnerAccount) {
+          row.customerScope = this.currentOwnerAccount.id;
+        }
         if (row.nameEn) products.push(row);
       }
 
@@ -1702,10 +1782,14 @@ class VendingKioskApp {
     await Promise.all([this.loadProducts(), this.loadAlerts()]);
   }
 
-  // ==================== BUSINESS OWNERS DIRECTORY (SUPER ADMIN VIEW) ====================
+  // ==================== BUSINESS OWNERS DIRECTORY (ADMIN ONLY) ====================
   renderAdminCustomers() {
     const tbody = document.getElementById('adminCustomersTbody');
     if (!tbody) return;
+    if (this.adminRole !== 'super_admin') {
+      tbody.innerHTML = '';
+      return;
+    }
 
     tbody.innerHTML = this.customers.map(c => {
       const active = c.status !== 'SUSPENDED';
@@ -1886,9 +1970,9 @@ class VendingKioskApp {
     let customerId = filterEl ? filterEl.value : 'all';
     if (this.adminRole === 'owner' && this.currentOwnerAccount) {
       customerId = this.currentOwnerAccount.id;
-      if (filterEl) filterEl.closest('div').classList.add('hidden');
+      if (filterEl) filterEl.closest('div').hidden = true;
     } else if (filterEl) {
-      filterEl.closest('div').classList.remove('hidden');
+      filterEl.closest('div').hidden = false;
     }
 
     let logs = [];

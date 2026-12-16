@@ -53,6 +53,7 @@ function checkAndTriggerAlerts(db) {
       if (existingIndex >= 0) {
         currentAlerts[existingIndex].currentQuantity = p.quantity;
         currentAlerts[existingIndex].minThreshold = threshold;
+        currentAlerts[existingIndex].customerScope = p.customerScope || 'ALL';
         currentAlerts[existingIndex].location = p.location;
         currentAlerts[existingIndex].locationTe = p.locationTe || p.location;
         currentAlerts[existingIndex].message = alertMsgEn;
@@ -62,6 +63,7 @@ function checkAndTriggerAlerts(db) {
         currentAlerts.unshift({
           id: 'alert_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           productId: p.id,
+          customerScope: p.customerScope || 'ALL',
           productName: `${p.nameEn} (${p.nameTe || ''})`,
           currentQuantity: p.quantity,
           minThreshold: threshold,
@@ -687,10 +689,18 @@ app.post('/api/dispense', (req, res) => {
   });
 });
 
-// 12. Alerts Endpoint
+// 12. Alerts Endpoint (optionally scoped to an owner's shop)
 app.get('/api/alerts', (req, res) => {
   const db = readDB();
-  const active = (db.alerts || []).filter(a => a.status === 'ACTIVE');
+  const { customerId } = req.query;
+  let active = (db.alerts || []).filter(a => a.status === 'ACTIVE');
+  if (customerId) {
+    active = active.filter(a => {
+      const prod = (db.products || []).find(p => p.id === a.productId);
+      const scope = a.customerScope || (prod ? prod.customerScope : 'ALL');
+      return !scope || scope === 'ALL' || scope === customerId;
+    });
+  }
   res.json({
     count: active.length,
     alerts: active
