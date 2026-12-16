@@ -22,27 +22,41 @@ async function runTests() {
   assert(adminCusts.data[0].ownerPin, 'Super Admin view includes Main Owner Password');
   assert(adminCusts.data[0].pin, 'Super Admin view includes Access Login PIN');
 
-  console.log('2. Testing Super Admin vs Owner vs Worker role isolation...');
+  console.log('2. Testing strict separation of Admin Login vs Owner Login vs Access Login...');
   const superAuth = await jsonFetch('/api/verify-password', {
     method: 'POST',
-    body: JSON.stringify({ password: '9999', type: 'admin' })
+    body: JSON.stringify({ password: '9999', type: 'super_admin' })
   });
   assert.strictEqual(superAuth.status, 200);
   assert.strictEqual(superAuth.data.role, 'super_admin');
 
+  // Owner PIN must NOT work in Admin Login
+  const ownerBlockedFromSuperAdmin = await jsonFetch('/api/verify-password', {
+    method: 'POST',
+    body: JSON.stringify({ password: '5555', type: 'super_admin' })
+  });
+  assert.strictEqual(ownerBlockedFromSuperAdmin.status, 401, 'Owner PIN must NOT open Admin Login');
+
   const ownerAuth = await jsonFetch('/api/verify-password', {
     method: 'POST',
-    body: JSON.stringify({ password: '5555', type: 'admin' })
+    body: JSON.stringify({ password: '5555', type: 'owner' })
   });
   assert.strictEqual(ownerAuth.status, 200);
   assert.strictEqual(ownerAuth.data.role, 'owner');
   assert.strictEqual(ownerAuth.data.owner.id, 'cust_1');
 
-  const workerBlockedFromAdmin = await jsonFetch('/api/verify-password', {
+  // Admin PIN must NOT work in Owner Login
+  const adminBlockedFromOwner = await jsonFetch('/api/verify-password', {
     method: 'POST',
-    body: JSON.stringify({ password: '1234', type: 'admin' })
+    body: JSON.stringify({ password: '9999', type: 'owner' })
   });
-  assert.strictEqual(workerBlockedFromAdmin.status, 401, 'Access Login PIN must NOT open Owner/Admin panel');
+  assert.strictEqual(adminBlockedFromOwner.status, 401, 'Admin PIN must NOT open Owner Login');
+
+  const workerBlockedFromOwner = await jsonFetch('/api/verify-password', {
+    method: 'POST',
+    body: JSON.stringify({ password: '1234', type: 'owner' })
+  });
+  assert.strictEqual(workerBlockedFromOwner.status, 401, 'Access Login PIN must NOT open Owner Login');
 
   console.log('3. Testing Owner-only Password Change (both Main Owner & Access Login PINs)...');
   const badPwdChange = await jsonFetch('/api/owners/cust_1/passwords', {
@@ -63,7 +77,7 @@ async function runTests() {
 
   const verifyNewOwner = await jsonFetch('/api/verify-password', {
     method: 'POST',
-    body: JSON.stringify({ password: '5566', type: 'admin' })
+    body: JSON.stringify({ password: '5566', type: 'owner' })
   });
   assert.strictEqual(verifyNewOwner.status, 200);
   assert.strictEqual(verifyNewOwner.data.role, 'owner');

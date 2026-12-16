@@ -350,10 +350,7 @@ app.post('/api/verify-password', (req, res) => {
   const input = (password || '').toString().trim().toLowerCase();
   const adminPin = (db.config.adminPin || '9999').toLowerCase();
 
-  if (type === 'admin') {
-    if (input === adminPin) {
-      return res.json({ success: true, role: 'super_admin', message: 'Super Admin authenticated' });
-    }
+  if (type === 'owner') {
     const matchedOwner = (db.customers || []).find(
       c => c.status !== 'SUSPENDED' && (c.ownerPin || '').trim().toLowerCase() === input
     );
@@ -365,7 +362,14 @@ app.post('/api/verify-password', (req, res) => {
         message: `Owner authenticated: ${matchedOwner.name}`
       });
     }
-    return res.status(401).json({ success: false, message: 'Invalid Owner or Admin Password' });
+    return res.status(401).json({ success: false, message: 'Invalid Main Owner Password (తప్పుడు యజమాని పాస్‌వర్డ్)' });
+  }
+
+  if (type === 'super_admin' || type === 'admin') {
+    if (input === adminPin) {
+      return res.json({ success: true, role: 'super_admin', message: 'Admin authenticated' });
+    }
+    return res.status(401).json({ success: false, message: 'Invalid Admin Password' });
   }
 
   const auth = authenticateCustomer(db, input, customerId);

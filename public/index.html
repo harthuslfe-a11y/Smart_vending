@@ -98,10 +98,16 @@
           <span data-i18n-en="Install App" data-i18n-te="యాప్ ఇన్‌స్టాల్">Install App</span>
         </button>
 
-        <!-- Business Owner / Admin Button -->
-        <button type="button" onclick="window.kiosk.openAdminPinPrompt()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-ink text-white font-semibold text-sm hover:bg-zinc-800 transition-colors shadow-sm">
+        <!-- Separate Owner Login (for Ravi Constructions etc.) -->
+        <button type="button" onclick="window.kiosk.openOwnerPinPrompt()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-gold-soft border border-gold-border text-ink font-bold text-sm hover:bg-gold-tint transition-colors shadow-sm">
+          <span class="material-symbols-outlined text-[18px] text-amber-700" aria-hidden="true">storefront</span>
+          <span data-i18n-en="Owner Login" data-i18n-te="యజమాని లాగిన్">Owner Login</span>
+        </button>
+
+        <!-- Separate Admin Login (Service Provider) -->
+        <button type="button" onclick="window.kiosk.openAdminPinPrompt()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-ink text-white font-semibold text-sm hover:bg-zinc-800 transition-colors shadow-sm">
           <span class="material-symbols-outlined text-[18px] text-gold-bright" aria-hidden="true">admin_panel_settings</span>
-          <span data-i18n-en="Owner / Admin" data-i18n-te="యజమాని / అడ్మిన్">Owner / Admin</span>
+          <span data-i18n-en="Admin Login" data-i18n-te="అడ్మిన్ లాగిన్">Admin Login</span>
         </button>
       </div>
     </div>
@@ -172,8 +178,8 @@
           <span data-i18n-en="Listen Help (Voice Guide)" data-i18n-te="సూచనలు వినండి">Listen Help (Voice Guide)</span>
         </button>
 
-        <p class="text-xs text-ink-muted mt-5 pt-4 border-t border-line w-full" data-i18n-en="Business Owner? Click Owner / Admin at the top right to manage items." data-i18n-te="వ్యాపార యజమానా? వస్తువులను జోడించడానికి పైన ఉన్న యజమాని / అడ్మిన్ బటన్ నొక్కండి.">
-          Business Owner? Click <strong>Owner / Admin</strong> at the top right to manage items.
+        <p class="text-xs text-ink-muted mt-5 pt-4 border-t border-line w-full" data-i18n-en="Business Owner? Click Owner Login. Service Admin? Click Admin Login." data-i18n-te="వ్యాపార యజమానా? Owner Login నొక్కండి. అడ్మిన్ కోసం Admin Login నొక్కండి.">
+          Business Owner? Click <strong>Owner Login</strong>. Service Admin? Click <strong>Admin Login</strong>.
         </p>
       </div>
     </div>
@@ -644,27 +650,55 @@
   </div>
 
   <!-- ========================================================= -->
-  <!-- MODAL: OWNER / ADMIN LOGIN                                -->
+  <!-- MODAL 1: BUSINESS OWNER LOGIN (E.G. RAVI CONSTRUCTIONS)   -->
   <!-- ========================================================= -->
-  <div class="modal-overlay" id="adminPinModal">
+  <div class="modal-overlay" id="ownerPinModal">
     <div class="w-full max-w-[380px] rounded-2xl bg-card border border-line shadow-xl overflow-hidden">
       <div class="h-1.5 bg-gold w-full"></div>
       <div class="p-6">
         <div class="flex items-center justify-between mb-3">
           <h3 class="font-headline text-[24px] font-bold text-ink flex items-center gap-2">
+            <span class="material-symbols-outlined text-amber-700">storefront</span>
+            <span>Business Owner Login</span>
+          </h3>
+          <button type="button" onclick="window.kiosk.closeModal('ownerPinModal')" class="text-ink-muted hover:text-ink">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+        <p class="text-xs text-ink-muted mb-4">For business owners (e.g. <strong>Ravi Constructions</strong>). Enter your <strong>Main Owner Password</strong> to view your stock, add items, and change your passwords.</p>
+        <form onsubmit="event.preventDefault(); window.kiosk.submitOwnerPinModal();">
+          <input type="password" id="ownerPinInput" placeholder="Enter Main Owner Password" class="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-gold-border text-ink font-mono text-lg tracking-widest focus:border-gold focus:ring-gold focus:outline-none mb-4">
+          <div class="flex gap-2.5">
+            <button type="button" onclick="window.kiosk.closeModal('ownerPinModal')" class="flex-1 px-4 py-2.5 rounded-lg bg-surface border border-line text-ink font-semibold text-sm">Cancel</button>
+            <button type="submit" class="flex-1 px-4 py-2.5 rounded-lg bg-gold text-ink font-bold text-sm hover:bg-gold-bright">Open Owner Panel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: ADMIN LOGIN (SERVICE PROVIDER / US)              -->
+  <!-- ========================================================= -->
+  <div class="modal-overlay" id="adminPinModal">
+    <div class="w-full max-w-[380px] rounded-2xl bg-card border border-line shadow-xl overflow-hidden">
+      <div class="h-1.5 bg-ink w-full"></div>
+      <div class="p-6">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-headline text-[24px] font-bold text-ink flex items-center gap-2">
             <span class="material-symbols-outlined text-gold">admin_panel_settings</span>
-            <span>Owner / Admin Login</span>
+            <span>Admin Login (Service Provider)</span>
           </h3>
           <button type="button" onclick="window.kiosk.closeModal('adminPinModal')" class="text-ink-muted hover:text-ink">
             <span class="material-symbols-outlined">close</span>
           </button>
         </div>
-        <p class="text-xs text-ink-muted mb-4">Enter your <strong>Main Owner Password</strong> (for your business stock &amp; password settings) or <strong>Admin Password</strong>.</p>
+        <p class="text-xs text-ink-muted mb-4">For system administrator only. Enter your <strong>Admin Master Password</strong> to manage all business owners and view all passwords.</p>
         <form onsubmit="event.preventDefault(); window.kiosk.submitAdminPinModal();">
-          <input type="password" id="adminPinInput" placeholder="Enter Owner or Admin Password" class="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-line text-ink font-mono text-lg tracking-widest focus:border-gold focus:ring-gold focus:outline-none mb-4">
+          <input type="password" id="adminPinInput" placeholder="Enter Admin Password" class="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-line text-ink font-mono text-lg tracking-widest focus:border-ink focus:ring-ink focus:outline-none mb-4">
           <div class="flex gap-2.5">
             <button type="button" onclick="window.kiosk.closeModal('adminPinModal')" class="flex-1 px-4 py-2.5 rounded-lg bg-surface border border-line text-ink font-semibold text-sm">Cancel</button>
-            <button type="submit" class="flex-1 px-4 py-2.5 rounded-lg bg-gold text-ink font-bold text-sm hover:bg-gold-bright">Open Dashboard</button>
+            <button type="submit" class="flex-1 px-4 py-2.5 rounded-lg bg-ink text-white font-bold text-sm hover:bg-zinc-800">Open Admin Console</button>
           </div>
         </form>
       </div>

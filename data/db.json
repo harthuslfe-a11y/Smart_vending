@@ -52,7 +52,7 @@
         "సరుకు"
       ],
       "monthlyLimit": 80,
-      "totalDispensed": 4,
+      "totalDispensed": 6,
       "status": "ACTIVE"
     },
     {
@@ -214,6 +214,58 @@
   ],
   "logs": [
     {
+      "id": "log_stock_1797403217591",
+      "timestamp": "2026-12-16T06:40:17.591Z",
+      "action": "RESTOCKED",
+      "customerId": "ADMIN",
+      "customerName": "Admin Operator",
+      "productName": "Heavy Duty Industrial Ropes",
+      "quantity": 2,
+      "remainingStock": 14,
+      "location": "Godown 1 - Left Corner (Bay A-01)",
+      "verifiedBy": "ADMIN"
+    },
+    {
+      "id": "dispense_1797403217575_0ou",
+      "timestamp": "2026-12-16T06:40:17.575Z",
+      "action": "DISPENSED",
+      "customerId": "cust_2",
+      "customerName": "Lakshmi Logistics (OWN-02)",
+      "productId": "prod_1",
+      "productName": "Heavy Duty Industrial Ropes",
+      "productNameTe": "భారీ పారిశ్రామిక తాళ్లు",
+      "quantity": 2,
+      "unit": "Bundles",
+      "remainingStock": 12,
+      "verifiedBy": "VOICE: \"లక్ష్మి\"",
+      "location": "Godown 1 - Left Corner (Bay A-01)",
+      "locationTe": "గోడౌన్ 1 - ఎడమ మూల (బే A-01)"
+    },
+    {
+      "id": "log_pwd_1797403217535",
+      "timestamp": "2026-12-16T06:40:17.535Z",
+      "action": "PASSWORDS_UPDATED",
+      "customerId": "cust_1",
+      "customerName": "Ravi Constructions (OWN-01)",
+      "productName": "-",
+      "quantity": "-",
+      "location": "-",
+      "verifiedBy": "OWNER_MAIN_PIN",
+      "notes": "Owner updated Main Owner Password / Access Login PIN"
+    },
+    {
+      "id": "log_pwd_1797403217507",
+      "timestamp": "2026-12-16T06:40:17.507Z",
+      "action": "PASSWORDS_UPDATED",
+      "customerId": "cust_1",
+      "customerName": "Ravi Constructions (OWN-01)",
+      "productName": "-",
+      "quantity": "-",
+      "location": "-",
+      "verifiedBy": "OWNER_MAIN_PIN",
+      "notes": "Owner updated Main Owner Password / Access Login PIN"
+    },
+    {
       "id": "log_stock_1797402701234",
       "timestamp": "2026-12-16T06:31:41.234Z",
       "action": "RESTOCKED",
@@ -303,7 +355,7 @@
       "minThreshold": 6,
       "location": "Godown 1 - Shelf 2 (Central Aisle)",
       "locationTe": "గోడౌన్ 1 - షెల్ఫ్ 2 (మధ్య నడవ)",
-      "timestamp": "2026-12-16T06:31:41.234Z",
+      "timestamp": "2026-12-16T06:40:17.591Z",
       "status": "ACTIVE",
       "message": "LOW STOCK ALERT: \"Heavy Work Gloves\" is at 4 Pairs (Threshold: 6). Location: Godown 1 - Shelf 2 (Central Aisle)",
       "messageTe": "తక్కువ స్టాక్ హెచ్చరిక: \"భారీ పని చేతి తొడుగులు\" కేవలం 4 జతలు మాత్రమే మిగిలి ఉన్నాయి (కనిష్ట పరిమితి: 6). స్థానం: గోడౌన్ 1 - షెల్ఫ్ 2 (మధ్య నడవ)"
@@ -316,7 +368,7 @@
       "minThreshold": 5,
       "location": "Godown 1 - Right Bin 05",
       "locationTe": "గోడౌన్ 1 - కుడి బిన్ 05",
-      "timestamp": "2026-12-16T06:31:41.234Z",
+      "timestamp": "2026-12-16T06:40:17.591Z",
       "status": "ACTIVE",
       "message": "LOW STOCK ALERT: \"Rechargeable LED Work Torch\" is at 3 Pieces (Threshold: 5). Location: Godown 1 - Right Bin 05",
       "messageTe": "తక్కువ స్టాక్ హెచ్చరిక: \"రీఛార్జ్ చేయగల LED టార్చ్ లైట్\" కేవలం 3 ముక్కలు మాత్రమే మిగిలి ఉన్నాయి (కనిష్ట పరిమితి: 5). స్థానం: గోడౌన్ 1 - కుడి బిన్ 05"

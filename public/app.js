@@ -1144,8 +1144,55 @@ class VendingKioskApp {
     this.showStatusToast('Alert dismissed', 'info');
   }
 
-  // ==================== OWNER / ADMIN DASHBOARD ====================
-  openAdminPinPrompt(targetTab = 'inventory') {
+  // ==================== SEPARATE OWNER & ADMIN LOGINS ====================
+  openOwnerPinPrompt(targetTab = 'inventory') {
+    this.pendingAdminTab = targetTab;
+    const input = document.getElementById('ownerPinInput');
+    if (input) input.value = '';
+    document.getElementById('ownerPinModal').classList.add('active');
+    setTimeout(() => input && input.focus(), 80);
+  }
+
+  async submitOwnerPinModal() {
+    const input = document.getElementById('ownerPinInput');
+    const pin = (input ? input.value : '').trim();
+    if (!pin) return;
+
+    let authData = null;
+    try {
+      const res = await fetch('/api/verify-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: pin, type: 'owner' })
+      });
+      authData = await res.json();
+    } catch (e) {
+      const db = this.localStore.getData();
+      const owner = (db.customers || []).find(c => c.status !== 'SUSPENDED' && (c.ownerPin || '') === pin);
+      authData = owner ? { success: true, role: 'owner', owner } : { success: false, message: 'Invalid Main Owner Password' };
+    }
+
+    if (authData && authData.success && authData.role === 'owner') {
+      this.adminRole = 'owner';
+      this.currentOwnerAccount = authData.owner || null;
+      this.adminPinVerified = null;
+
+      this.closeModal('ownerPinModal');
+      this.playSuccessChime();
+      await Promise.all([this.loadCustomers(null), this.loadProducts(), this.loadAlerts()]);
+
+      this.configureRoleDashboardUI();
+      this.renderAdminInventory();
+      this.switchScreen('admin-screen');
+      this.switchAdminTab(this.pendingAdminTab || 'inventory');
+      this.loadAdminLogs();
+    } else {
+      this.playErrorBuzzer();
+      this.showStatusToast((authData && authData.message) || 'Invalid Main Owner Password', 'danger');
+    }
+  }
+
+  openAdminPinPrompt(targetTab = 'customers') {
     this.pendingAdminTab = targetTab;
     const input = document.getElementById('adminPinInput');
     if (input) input.value = '';
@@ -1163,23 +1210,20 @@ class VendingKioskApp {
       const res = await fetch('/api/verify-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: pin, type: 'admin' })
+        body: JSON.stringify({ password: pin, type: 'super_admin' })
       });
       authData = await res.json();
     } catch (e) {
       const db = this.localStore.getData();
-      if (pin === (db.config.adminPin || '9999')) {
-        authData = { success: true, role: 'super_admin' };
-      } else {
-        const owner = (db.customers || []).find(c => c.status !== 'SUSPENDED' && (c.ownerPin || '') === pin);
-        authData = owner ? { success: true, role: 'owner', owner } : { success: false };
-      }
+      authData = pin === (db.config.adminPin || '9999')
+        ? { success: true, role: 'super_admin' }
+        : { success: false, message: 'Invalid Admin Password' };
     }
 
-    if (authData && authData.success) {
-      this.adminRole = authData.role === 'owner' ? 'owner' : 'super_admin';
-      this.currentOwnerAccount = authData.owner || null;
-      this.adminPinVerified = this.adminRole === 'super_admin' ? pin : null;
+    if (authData && authData.success && authData.role === 'super_admin') {
+      this.adminRole = 'super_admin';
+      this.currentOwnerAccount = null;
+      this.adminPinVerified = pin;
 
       this.closeModal('adminPinModal');
       this.playSuccessChime();
@@ -1192,11 +1236,11 @@ class VendingKioskApp {
       this.configureRoleDashboardUI();
       this.renderAdminInventory();
       this.switchScreen('admin-screen');
-      this.switchAdminTab(this.adminRole === 'super_admin' ? 'customers' : 'inventory');
+      this.switchAdminTab(this.pendingAdminTab || 'customers');
       this.loadAdminLogs();
     } else {
       this.playErrorBuzzer();
-      this.showStatusToast((authData && authData.message) || 'Invalid Owner or Admin Password', 'danger');
+      this.showStatusToast((authData && authData.message) || 'Invalid Admin Password', 'danger');
     }
   }
 
