@@ -12,12 +12,14 @@ const DEFAULT_KIOSK_DB = {
   customers: [
     {
       id: "cust_1",
-      code: "CUST-01",
+      code: "OWN-01",
       name: "Ravi Constructions",
       nameTe: "రవి కన్స్ట్రక్షన్స్",
+      ownerName: "Ravi Kumar",
       department: "Site A · Civil & Rigging",
       departmentTe: "సైట్ A · సివిల్ & రిగ్గింగ్",
       phone: "+91 98480 11223",
+      ownerPin: "5555",
       pin: "1234",
       voicePassphrases: ["1234", "ravi", "verify", "open", "తెరువు", "రవి", "సరిచూడు", "పాస్‌వర్డ్", "నమస్కారం"],
       monthlyLimit: 100,
@@ -26,12 +28,14 @@ const DEFAULT_KIOSK_DB = {
     },
     {
       id: "cust_2",
-      code: "CUST-02",
+      code: "OWN-02",
       name: "Lakshmi Logistics",
       nameTe: "లక్ష్మి లాజిస్టిక్స్",
+      ownerName: "Lakshmi Devi",
       department: "Fleet & Cargo Securing",
       departmentTe: "ఫ్లీట్ & కార్గో విభాగం",
       phone: "+91 98491 44556",
+      ownerPin: "6666",
       pin: "2222",
       voicePassphrases: ["2222", "lakshmi", "cargo", "లక్ష్మి", "సరుకు"],
       monthlyLimit: 80,
@@ -40,12 +44,14 @@ const DEFAULT_KIOSK_DB = {
     },
     {
       id: "cust_3",
-      code: "CUST-03",
+      code: "OWN-03",
       name: "Apex Infra Engineers",
       nameTe: "అపెక్స్ ఇన్‌ఫ్రా ఇంజనీర్స్",
+      ownerName: "Suresh Reddy",
       department: "Electrical & Safety Ops",
       departmentTe: "ఎలక్ట్రికల్ & భద్రతా విభాగం",
       phone: "+91 90001 77889",
+      ownerPin: "7777",
       pin: "3333",
       voicePassphrases: ["3333", "apex", "safety", "అపెక్స్", "భద్రత"],
       monthlyLimit: 60,
@@ -213,7 +219,7 @@ const DEFAULT_KIOSK_DB = {
 
 class KioskLocalStore {
   constructor() {
-    this.storageKey = 'GODOWNOS_CLEAN_GOLD_V4';
+    this.storageKey = 'GODOWNOS_OWNER_TWOPWD_V5';
     this.init();
   }
 
@@ -1152,31 +1158,152 @@ class VendingKioskApp {
     const pin = (input ? input.value : '').trim();
     if (!pin) return;
 
-    let ok = false;
+    let authData = null;
     try {
       const res = await fetch('/api/verify-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password: pin, type: 'admin' })
       });
-      const data = await res.json();
-      ok = !!data.success;
+      authData = await res.json();
     } catch (e) {
-      ok = pin === (this.localStore.getData().config.adminPin || '9999');
+      const db = this.localStore.getData();
+      if (pin === (db.config.adminPin || '9999')) {
+        authData = { success: true, role: 'super_admin' };
+      } else {
+        const owner = (db.customers || []).find(c => c.status !== 'SUSPENDED' && (c.ownerPin || '') === pin);
+        authData = owner ? { success: true, role: 'owner', owner } : { success: false };
+      }
     }
 
-    if (ok) {
-      this.adminPinVerified = pin;
+    if (authData && authData.success) {
+      this.adminRole = authData.role === 'owner' ? 'owner' : 'super_admin';
+      this.currentOwnerAccount = authData.owner || null;
+      this.adminPinVerified = this.adminRole === 'super_admin' ? pin : null;
+
       this.closeModal('adminPinModal');
       this.playSuccessChime();
-      await Promise.all([this.loadCustomers(pin), this.loadProducts(), this.loadAlerts()]);
+      await Promise.all([
+        this.loadCustomers(this.adminPinVerified),
+        this.loadProducts(),
+        this.loadAlerts()
+      ]);
+
+      this.configureRoleDashboardUI();
       this.renderAdminInventory();
       this.switchScreen('admin-screen');
-      this.switchAdminTab(this.pendingAdminTab || 'inventory');
+      this.switchAdminTab(this.adminRole === 'super_admin' ? 'customers' : 'inventory');
       this.loadAdminLogs();
     } else {
       this.playErrorBuzzer();
-      this.showStatusToast('Wrong Admin PIN', 'danger');
+      this.showStatusToast((authData && authData.message) || 'Invalid Owner or Admin Password', 'danger');
+    }
+  }
+
+  configureRoleDashboardUI() {
+    const isSuper = this.adminRole === 'super_admin';
+    const badge = document.getElementById('dashboardRoleBadge');
+    const heading = document.getElementById('dashboardHeading');
+    const subtitle = document.getElementById('dashboardSubtitle');
+
+    document.getElementById('tabBtnCustomers')?.classList.toggle('hidden', !isSuper);
+    document.getElementById('tabBtnHardware')?.classList.toggle('hidden', !isSuper);
+    document.getElementById('tabBtnPasswords')?.classList.toggle('hidden', isSuper);
+
+    if (isSuper) {
+      if (badge) badge.textContent = 'SUPER ADMIN CONSOLE (SERVICE PROVIDER)';
+      if (heading) heading.textContent = 'All Owners, Passwords & Godown Stock';
+      if (subtitle) subtitle.textContent = 'View all business owners, their Main Owner Passwords, Access Login PINs, and manage inventory.';
+    } else {
+      const ownerLabel = this.currentOwnerAccount ? `${this.currentOwnerAccount.name} (${this.currentOwnerAccount.code})` : 'Business Owner';
+      if (badge) badge.textContent = `BUSINESS OWNER PANEL · ${ownerLabel.toUpperCase()}`;
+      if (heading) heading.textContent = 'My Stock Details & Password Settings';
+      if (subtitle) subtitle.textContent = 'Add items with photo or CSV, monitor low-stock alerts, and manage your Owner & Access Login passwords.';
+
+      // Pre-fill voice keywords & clear password inputs
+      const pwdCurr = document.getElementById('pwdCurrentOwnerPin');
+      const pwdOwn = document.getElementById('pwdNewOwnerPin');
+      const pwdAcc = document.getElementById('pwdNewAccessPin');
+      const pwdVoices = document.getElementById('pwdNewVoices');
+      if (pwdCurr) pwdCurr.value = '';
+      if (pwdOwn) pwdOwn.value = '';
+      if (pwdAcc) pwdAcc.value = '';
+      if (pwdVoices && this.currentOwnerAccount) {
+        pwdVoices.value = (this.currentOwnerAccount.voicePassphrases || []).join(', ');
+      }
+    }
+  }
+
+  exitAdminPanel() {
+    this.adminRole = null;
+    this.currentOwnerAccount = null;
+    this.adminPinVerified = null;
+    this.switchScreen(this.activeCustomer ? 'catalog-screen' : 'lock-screen');
+  }
+
+  async submitOwnerPasswordChange() {
+    if (this.adminRole !== 'owner' || !this.currentOwnerAccount) {
+      this.showStatusToast('Only an authenticated Owner can change these passwords.', 'danger');
+      return;
+    }
+
+    const currentOwnerPin = (document.getElementById('pwdCurrentOwnerPin').value || '').trim();
+    const newOwnerPin = (document.getElementById('pwdNewOwnerPin').value || '').trim();
+    const newAccessPin = (document.getElementById('pwdNewAccessPin').value || '').trim();
+    const newVoicePassphrases = (document.getElementById('pwdNewVoices').value || '').trim();
+
+    if (!currentOwnerPin) {
+      this.showStatusToast('Please enter your current Main Owner Password.', 'warning');
+      return;
+    }
+
+    let result = null;
+    try {
+      const res = await fetch(`/api/owners/${this.currentOwnerAccount.id}/passwords`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          currentOwnerPin,
+          newOwnerPin: newOwnerPin || undefined,
+          newAccessPin: newAccessPin || undefined,
+          newVoicePassphrases: newVoicePassphrases || undefined
+        })
+      });
+      result = await res.json();
+    } catch (e) {
+      const db = this.localStore.getData();
+      const idx = (db.customers || []).findIndex(c => c.id === this.currentOwnerAccount.id);
+      if (idx === -1) {
+        result = { success: false, message: 'Owner not found.' };
+      } else if ((db.customers[idx].ownerPin || '') !== currentOwnerPin) {
+        result = { success: false, message: 'Current Main Owner Password is incorrect.' };
+      } else {
+        if (newOwnerPin) db.customers[idx].ownerPin = newOwnerPin;
+        if (newAccessPin) db.customers[idx].pin = newAccessPin;
+        if (newVoicePassphrases) {
+          db.customers[idx].voicePassphrases = newVoicePassphrases.split(',').map(s => s.trim()).filter(Boolean);
+        }
+        this.localStore.saveData(db);
+        result = { success: true, message: 'Passwords updated successfully by Owner!', customer: db.customers[idx] };
+      }
+    }
+
+    if (result && result.success) {
+      this.playSuccessChime();
+      if (result.customer) {
+        this.currentOwnerAccount = result.customer;
+        if (this.activeCustomer && this.activeCustomer.id === result.customer.id) {
+          this.activeCustomer = result.customer;
+        }
+      }
+      document.getElementById('pwdCurrentOwnerPin').value = '';
+      document.getElementById('pwdNewOwnerPin').value = '';
+      document.getElementById('pwdNewAccessPin').value = '';
+      this.showStatusToast(result.message || 'Passwords updated!', 'success');
+      this.loadAdminLogs();
+    } else {
+      this.playErrorBuzzer();
+      this.showStatusToast((result && result.message) || 'Password update failed', 'danger');
     }
   }
 
@@ -1199,7 +1326,11 @@ class VendingKioskApp {
     const tbody = document.getElementById('adminInventoryTbody');
     if (!tbody) return;
 
-    tbody.innerHTML = this.products.map(p => {
+    const visibleList = this.adminRole === 'owner' && this.currentOwnerAccount
+      ? this.products.filter(p => !p.customerScope || p.customerScope === 'ALL' || p.customerScope === this.currentOwnerAccount.id)
+      : this.products;
+
+    tbody.innerHTML = visibleList.map(p => {
       const th = p.minThreshold !== undefined ? p.minThreshold : 5;
       const isLow = p.quantity <= th;
       const scopeCust = p.customerScope && p.customerScope !== 'ALL'
@@ -1273,7 +1404,10 @@ class VendingKioskApp {
 
   openProductModal(productId = null) {
     const p = productId ? this.products.find(item => item.id === productId) : null;
-    this.populateProductCustomerScopeDropdown(p ? (p.customerScope || 'ALL') : 'ALL');
+    const defaultScope = this.adminRole === 'owner' && this.currentOwnerAccount
+      ? this.currentOwnerAccount.id
+      : 'ALL';
+    this.populateProductCustomerScopeDropdown(p ? (p.customerScope || 'ALL') : defaultScope);
 
     document.getElementById('productModalTitle').textContent = p ? `Edit / Move: ${p.nameEn}` : 'Add Item to Godown';
     document.getElementById('prodFormId').value = p ? p.id : '';
@@ -1524,7 +1658,7 @@ class VendingKioskApp {
     await Promise.all([this.loadProducts(), this.loadAlerts()]);
   }
 
-  // ==================== CUSTOMERS / WORKERS ====================
+  // ==================== BUSINESS OWNERS DIRECTORY (SUPER ADMIN VIEW) ====================
   renderAdminCustomers() {
     const tbody = document.getElementById('adminCustomersTbody');
     if (!tbody) return;
@@ -1537,15 +1671,20 @@ class VendingKioskApp {
           <td>
             <div class="font-mono text-[11px] font-bold text-amber-700">${c.code}</div>
             <div class="font-bold text-ink">${c.name}</div>
-            <div class="text-xs text-ink-muted">${c.nameTe || ''}</div>
+            <div class="text-xs text-ink-muted">Owner: <strong>${c.ownerName || c.name}</strong> ${c.nameTe ? `· ${c.nameTe}` : ''}</div>
           </td>
           <td>
             <div class="text-xs font-medium text-ink">${c.department || '-'}</div>
             <div class="font-mono text-xs text-ink-muted">${c.phone || ''}</div>
           </td>
           <td>
-            <div class="font-mono text-xs font-bold text-ink">PIN: ${c.pin || '****'}</div>
-            <div class="text-xs text-ink-muted truncate max-w-[200px]" title="${voices}">${voices}</div>
+            <span class="inline-block font-mono text-xs font-bold px-2.5 py-1 rounded bg-gold-soft border border-gold-border text-ink">
+              OWNER PIN: ${c.ownerPin || '5555'}
+            </span>
+          </td>
+          <td>
+            <div class="font-mono text-xs font-bold text-ink">LOGIN PIN: ${c.pin || '****'}</div>
+            <div class="text-xs text-ink-muted truncate max-w-[180px]" title="${voices}">${voices}</div>
           </td>
           <td class="font-mono font-semibold text-ink">${c.totalDispensed || 0} / ${c.monthlyLimit || 100}</td>
           <td>
@@ -1555,7 +1694,7 @@ class VendingKioskApp {
           </td>
           <td>
             <div class="flex flex-wrap gap-1.5">
-              <button type="button" onclick="window.kiosk.copyCustomerLink('${c.code}')" title="Copy dedicated link for this customer" class="px-2.5 py-1 rounded-md bg-gold-soft border border-gold-border text-ink font-semibold text-xs hover:bg-gold-tint">Copy Link</button>
+              <button type="button" onclick="window.kiosk.copyCustomerLink('${c.code}')" title="Copy dedicated link for this owner" class="px-2.5 py-1 rounded-md bg-gold-soft border border-gold-border text-ink font-semibold text-xs hover:bg-gold-tint">Copy Link</button>
               <button type="button" onclick="window.kiosk.openCustomerModal('${c.id}')" class="px-2.5 py-1 rounded-md bg-surface border border-line text-ink font-semibold text-xs hover:bg-gold-soft">Edit</button>
               <button type="button" onclick="window.kiosk.toggleCustomerStatus('${c.id}')" class="px-2.5 py-1 rounded-md bg-surface border border-line text-ink font-semibold text-xs">
                 ${active ? 'Pause' : 'Enable'}
@@ -1578,12 +1717,14 @@ class VendingKioskApp {
 
   openCustomerModal(customerId = null) {
     const c = customerId ? this.customers.find(item => item.id === customerId) : null;
-    document.getElementById('customerModalTitle').textContent = c ? `Edit: ${c.name}` : 'Add Customer / Worker';
+    document.getElementById('customerModalTitle').textContent = c ? `Edit Owner: ${c.name}` : 'Add Business Owner';
     document.getElementById('custFormId').value = c ? c.id : '';
     document.getElementById('custFormName').value = c ? c.name : '';
     document.getElementById('custFormNameTe').value = c ? (c.nameTe || '') : '';
+    document.getElementById('custFormOwnerName').value = c ? (c.ownerName || '') : '';
     document.getElementById('custFormDept').value = c ? (c.department || '') : '';
     document.getElementById('custFormPhone').value = c ? (c.phone || '') : '';
+    document.getElementById('custFormOwnerPin').value = c ? (c.ownerPin || '5555') : '';
     document.getElementById('custFormPin').value = c ? (c.pin || '') : '';
     document.getElementById('custFormLimit').value = c ? (c.monthlyLimit || 100) : 100;
     document.getElementById('custFormVoices').value = c ? (c.voicePassphrases || []).join(', ') : '';
@@ -1593,14 +1734,18 @@ class VendingKioskApp {
   async saveCustomerForm() {
     const id = document.getElementById('custFormId').value;
     const name = document.getElementById('custFormName').value.trim();
+    const ownerName = document.getElementById('custFormOwnerName').value.trim() || name;
+    const ownerPin = document.getElementById('custFormOwnerPin').value.trim();
     const pin = document.getElementById('custFormPin').value.trim();
     const voicesRaw = document.getElementById('custFormVoices').value.trim();
 
     const payload = {
       name,
       nameTe: document.getElementById('custFormNameTe').value.trim() || name,
-      department: document.getElementById('custFormDept').value.trim() || 'General Site',
+      ownerName,
+      department: document.getElementById('custFormDept').value.trim() || 'General Warehouse',
       phone: document.getElementById('custFormPhone').value.trim(),
+      ownerPin,
       pin,
       monthlyLimit: parseInt(document.getElementById('custFormLimit').value, 10) || 100,
       voicePassphrases: voicesRaw
@@ -1617,7 +1762,7 @@ class VendingKioskApp {
       const data = await res.json();
       if (!res.ok) {
         this.playErrorBuzzer();
-        this.showStatusToast(data.message || 'Could not save customer', 'danger');
+        this.showStatusToast(data.message || 'Could not save owner', 'danger');
         return;
       }
     } catch (e) {
@@ -1626,11 +1771,11 @@ class VendingKioskApp {
         const idx = db.customers.findIndex(c => c.id === id);
         if (idx >= 0) db.customers[idx] = { ...db.customers[idx], ...payload };
       } else {
-        if (db.customers.some(c => c.pin === pin)) {
-          this.showStatusToast('PIN already assigned to another customer!', 'danger');
+        if (db.customers.some(c => c.pin === pin || c.ownerPin === ownerPin)) {
+          this.showStatusToast('Access PIN or Owner PIN already assigned!', 'danger');
           return;
         }
-        const code = `CUST-${String(db.customers.length + 1).padStart(2, '0')}`;
+        const code = `OWN-${String(db.customers.length + 1).padStart(2, '0')}`;
         db.customers.push({ id: 'cust_' + Date.now(), code, totalDispensed: 0, status: 'ACTIVE', ...payload });
       }
       this.localStore.saveData(db);
@@ -1638,7 +1783,7 @@ class VendingKioskApp {
 
     this.closeModal('customerModal');
     this.playSuccessChime();
-    this.showStatusToast(`Saved "${name}" (PIN: ${pin})`, 'success');
+    this.showStatusToast(`Saved "${name}" (Owner PIN: ${ownerPin} · Access PIN: ${pin})`, 'success');
     await this.loadCustomers(this.adminPinVerified);
   }
 
@@ -1694,7 +1839,13 @@ class VendingKioskApp {
 
   async loadAdminLogs() {
     const filterEl = document.getElementById('auditCustomerFilter');
-    const customerId = filterEl ? filterEl.value : 'all';
+    let customerId = filterEl ? filterEl.value : 'all';
+    if (this.adminRole === 'owner' && this.currentOwnerAccount) {
+      customerId = this.currentOwnerAccount.id;
+      if (filterEl) filterEl.closest('div').classList.add('hidden');
+    } else if (filterEl) {
+      filterEl.closest('div').classList.remove('hidden');
+    }
 
     let logs = [];
     try {

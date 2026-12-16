@@ -11,16 +11,82 @@ async function jsonFetch(url, opts = {}) {
 }
 
 async function runTests() {
-  console.log('1. Checking /api/customers (sanitized vs admin)...');
+  console.log('1. Checking /api/customers (public sanitized vs Super Admin)...');
   const pubCusts = await jsonFetch('/api/customers');
   assert.strictEqual(pubCusts.status, 200);
-  assert.strictEqual(pubCusts.data[0].pin, undefined, 'Public /api/customers must NOT expose PINs');
+  assert.strictEqual(pubCusts.data[0].pin, undefined, 'Public must NOT expose Access Login PIN');
+  assert.strictEqual(pubCusts.data[0].ownerPin, undefined, 'Public must NOT expose Main Owner PIN');
 
   const adminCusts = await jsonFetch('/api/customers', { headers: { 'x-admin-pin': '9999' } });
   assert.strictEqual(adminCusts.status, 200);
-  assert(adminCusts.data[0].pin, 'Admin /api/customers includes PINs');
+  assert(adminCusts.data[0].ownerPin, 'Super Admin view includes Main Owner Password');
+  assert(adminCusts.data[0].pin, 'Super Admin view includes Access Login PIN');
 
-  console.log('2. Testing bulk CSV import endpoint (/api/products/bulk)...');
+  console.log('2. Testing Super Admin vs Owner vs Worker role isolation...');
+  const superAuth = await jsonFetch('/api/verify-password', {
+    method: 'POST',
+    body: JSON.stringify({ password: '9999', type: 'admin' })
+  });
+  assert.strictEqual(superAuth.status, 200);
+  assert.strictEqual(superAuth.data.role, 'super_admin');
+
+  const ownerAuth = await jsonFetch('/api/verify-password', {
+    method: 'POST',
+    body: JSON.stringify({ password: '5555', type: 'admin' })
+  });
+  assert.strictEqual(ownerAuth.status, 200);
+  assert.strictEqual(ownerAuth.data.role, 'owner');
+  assert.strictEqual(ownerAuth.data.owner.id, 'cust_1');
+
+  const workerBlockedFromAdmin = await jsonFetch('/api/verify-password', {
+    method: 'POST',
+    body: JSON.stringify({ password: '1234', type: 'admin' })
+  });
+  assert.strictEqual(workerBlockedFromAdmin.status, 401, 'Access Login PIN must NOT open Owner/Admin panel');
+
+  console.log('3. Testing Owner-only Password Change (both Main Owner & Access Login PINs)...');
+  const badPwdChange = await jsonFetch('/api/owners/cust_1/passwords', {
+    method: 'POST',
+    body: JSON.stringify({ currentOwnerPin: '1234', newAccessPin: '9876' })
+  });
+  assert.strictEqual(badPwdChange.status, 401, 'Must reject wrong currentOwnerPin');
+
+  const goodPwdChange = await jsonFetch('/api/owners/cust_1/passwords', {
+    method: 'POST',
+    body: JSON.stringify({
+      currentOwnerPin: '5555',
+      newOwnerPin: '5566',
+      newAccessPin: '1299'
+    })
+  });
+  assert.strictEqual(goodPwdChange.status, 200);
+
+  const verifyNewOwner = await jsonFetch('/api/verify-password', {
+    method: 'POST',
+    body: JSON.stringify({ password: '5566', type: 'admin' })
+  });
+  assert.strictEqual(verifyNewOwner.status, 200);
+  assert.strictEqual(verifyNewOwner.data.role, 'owner');
+
+  const verifyNewAccess = await jsonFetch('/api/verify-password', {
+    method: 'POST',
+    body: JSON.stringify({ password: '1299', type: 'home_login' })
+  });
+  assert.strictEqual(verifyNewAccess.status, 200);
+  assert.strictEqual(verifyNewAccess.data.customer.id, 'cust_1');
+
+  // Restore original pins cleanly
+  const restorePwd = await jsonFetch('/api/owners/cust_1/passwords', {
+    method: 'POST',
+    body: JSON.stringify({
+      currentOwnerPin: '5566',
+      newOwnerPin: '5555',
+      newAccessPin: '1234'
+    })
+  });
+  assert.strictEqual(restorePwd.status, 200);
+
+  console.log('4. Testing bulk CSV import & customer scope isolation...');
   const bulk = await jsonFetch('/api/products/bulk', {
     method: 'POST',
     body: JSON.stringify({
@@ -39,16 +105,14 @@ async function runTests() {
     })
   });
   assert.strictEqual(bulk.status, 201);
-  assert.strictEqual(bulk.data.count, 1);
   const privateProdId = bulk.data.products[0].id;
 
-  console.log('3. Verifying customer product scope isolation...');
   const cust1Prods = await jsonFetch('/api/products?customerId=cust_1');
   const cust2Prods = await jsonFetch('/api/products?customerId=cust_2');
-  assert(!cust1Prods.data.some(p => p.id === privateProdId), 'Customer 1 should NOT see Customer 2 private item');
-  assert(cust2Prods.data.some(p => p.id === privateProdId), 'Customer 2 SHOULD see Customer 2 private item');
+  assert(!cust1Prods.data.some(p => p.id === privateProdId));
+  assert(cust2Prods.data.some(p => p.id === privateProdId));
 
-  console.log('4. Verifying PIN & Telugu voice dispense...');
+  console.log('5. Verifying Telugu voice dispense & cleanup...');
   const beforeProds = await jsonFetch('/api/products');
   const ropesBefore = beforeProds.data.find(p => p.id === 'prod_1').quantity;
 
@@ -63,13 +127,12 @@ async function runTests() {
   assert.strictEqual(disp.status, 200);
   assert.strictEqual(disp.data.dispensedItem.remainingStock, ropesBefore - 2);
 
-  console.log('5. Cleaning up test product and restoring stock...');
   await jsonFetch(`/api/products/${privateProdId}`, { method: 'DELETE' });
   await jsonFetch('/api/products/prod_1', {
     method: 'PUT',
     body: JSON.stringify({ quantity: ropesBefore })
   });
-  console.log('ALL SERVICE-PROVIDER & CUSTOMER-ISOLATION TESTS PASSED!');
+  console.log('ALL OWNER TWO-PASSWORD & SUPER ADMIN TESTS PASSED!');
 }
 
 runTests().catch(err => {

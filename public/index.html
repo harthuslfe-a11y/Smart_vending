@@ -296,20 +296,20 @@
   <!-- SCREEN 3: BUSINESS OWNER & ADMIN DASHBOARD (CRYSTAL CLEAR)-->
   <!-- ========================================================= -->
   <main id="admin-screen" class="screen flex-1 w-full max-w-[1400px] mx-auto px-6 py-6">
-    <!-- Top Owner Header -->
+    <!-- Top Owner / Admin Header -->
     <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
       <div>
-        <span class="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold px-2.5 py-1 rounded bg-gold-tint text-ink border border-gold-border">
-          BUSINESS OWNER &amp; ADMIN PANEL
+        <span id="dashboardRoleBadge" class="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold px-2.5 py-1 rounded bg-gold-tint text-ink border border-gold-border">
+          BUSINESS OWNER PANEL
         </span>
-        <h2 class="font-headline text-[34px] font-bold text-ink leading-tight mt-1.5">
-          Manage Godown Items, Stock &amp; Customers
+        <h2 id="dashboardHeading" class="font-headline text-[34px] font-bold text-ink leading-tight mt-1.5">
+          Manage Godown Items &amp; Stock
         </h2>
-        <p class="text-sm text-ink-muted">
-          Add new items easily with a photo or CSV upload, move items between godowns, and monitor low-stock alerts.
+        <p id="dashboardSubtitle" class="text-sm text-ink-muted">
+          Add new items easily with a photo or CSV upload, move items between godowns, monitor low-stock alerts, and manage your passwords.
         </p>
       </div>
-      <button type="button" onclick="window.kiosk.switchScreen(window.kiosk.activeCustomer ? 'catalog-screen' : 'lock-screen')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-ink text-white font-semibold text-sm hover:bg-zinc-800 transition-colors shadow-sm">
+      <button type="button" onclick="window.kiosk.exitAdminPanel()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-ink text-white font-semibold text-sm hover:bg-zinc-800 transition-colors shadow-sm">
         <span class="material-symbols-outlined text-[18px] text-gold-bright" aria-hidden="true">arrow_back</span>
         <span>Back to Kiosk</span>
       </button>
@@ -349,25 +349,31 @@
       </div>
     </section>
 
-    <!-- Clean Owner Tabs -->
+    <!-- Clean Role-Aware Tabs -->
     <div class="flex flex-wrap gap-2 mb-5">
       <button type="button" class="admin-tab-btn active px-4 py-2.5 rounded-lg bg-ink text-white font-semibold text-sm inline-flex items-center gap-2 shadow-sm" data-tab="inventory" onclick="window.kiosk.switchAdminTab('inventory')">
         <span class="material-symbols-outlined text-[18px] text-gold-bright" aria-hidden="true">inventory_2</span>
-        <span>All Products</span>
+        <span>Stock &amp; Products</span>
       </button>
       <button type="button" class="admin-tab-btn px-4 py-2.5 rounded-lg bg-card text-ink border border-line font-semibold text-sm inline-flex items-center gap-2 hover:bg-gold-soft" data-tab="alerts" onclick="window.kiosk.switchAdminTab('alerts')">
         <span class="material-symbols-outlined text-[18px] text-danger" aria-hidden="true">notification_important</span>
         <span>Low Stock Alerts (<span class="alert-count-badge">0</span>)</span>
       </button>
-      <button type="button" class="admin-tab-btn px-4 py-2.5 rounded-lg bg-card text-ink border border-line font-semibold text-sm inline-flex items-center gap-2 hover:bg-gold-soft" data-tab="customers" onclick="window.kiosk.switchAdminTab('customers')">
+      <!-- OWNER ONLY: Change Two Passwords -->
+      <button type="button" id="tabBtnPasswords" class="admin-tab-btn px-4 py-2.5 rounded-lg bg-card text-ink border border-line font-semibold text-sm inline-flex items-center gap-2 hover:bg-gold-soft" data-tab="passwords" onclick="window.kiosk.switchAdminTab('passwords')">
+        <span class="material-symbols-outlined text-[18px] text-gold" aria-hidden="true">key</span>
+        <span>Change Passwords</span>
+      </button>
+      <!-- SUPER ADMIN (US) ONLY: List of All Owners & Passwords -->
+      <button type="button" id="tabBtnCustomers" class="admin-tab-btn px-4 py-2.5 rounded-lg bg-card text-ink border border-line font-semibold text-sm inline-flex items-center gap-2 hover:bg-gold-soft" data-tab="customers" onclick="window.kiosk.switchAdminTab('customers')">
         <span class="material-symbols-outlined text-[18px] text-gold" aria-hidden="true">groups</span>
-        <span>Users &amp; Customers (<span id="providerCustomerCount">0</span>)</span>
+        <span>Owners &amp; Passwords (<span id="providerCustomerCount">0</span>)</span>
       </button>
       <button type="button" class="admin-tab-btn px-4 py-2.5 rounded-lg bg-card text-ink border border-line font-semibold text-sm inline-flex items-center gap-2 hover:bg-gold-soft" data-tab="logs" onclick="window.kiosk.switchAdminTab('logs')">
         <span class="material-symbols-outlined text-[18px] text-gold" aria-hidden="true">history</span>
         <span>Activity Log</span>
       </button>
-      <button type="button" class="admin-tab-btn px-4 py-2.5 rounded-lg bg-card text-ink border border-line font-semibold text-sm inline-flex items-center gap-2 hover:bg-gold-soft" data-tab="hardware" onclick="window.kiosk.switchAdminTab('hardware')">
+      <button type="button" id="tabBtnHardware" class="admin-tab-btn px-4 py-2.5 rounded-lg bg-card text-ink border border-line font-semibold text-sm inline-flex items-center gap-2 hover:bg-gold-soft" data-tab="hardware" onclick="window.kiosk.switchAdminTab('hardware')">
         <span class="material-symbols-outlined text-[18px] text-ink-muted" aria-hidden="true">settings</span>
         <span>System Info</span>
       </button>
@@ -408,26 +414,76 @@
       <div id="adminAlertsContainer" class="flex flex-col gap-3"></div>
     </div>
 
-    <!-- TAB 3: Users & Customers -->
+    <!-- TAB 3 (OWNER ONLY): Two-Password Management -->
+    <div id="tab-passwords" class="admin-tab-pane hidden rounded-xl bg-card border border-line p-6 shadow-sm">
+      <div class="max-w-[640px]">
+        <span class="inline-block font-mono text-[11px] font-bold px-2.5 py-1 rounded bg-gold-soft border border-gold-border text-ink mb-2">OWNER ONLY SECURITY</span>
+        <h3 class="font-bold text-xl text-ink">Change Your Two Passwords</h3>
+        <p class="text-xs text-ink-muted mt-1 mb-5">
+          Only you (the Owner) can change these passwords. Workers and customers cannot access or modify them.
+        </p>
+
+        <form onsubmit="event.preventDefault(); window.kiosk.submitOwnerPasswordChange();" class="flex flex-col gap-4">
+          <div class="p-4 rounded-xl bg-gold-soft border border-gold-border">
+            <label class="text-xs font-bold text-ink block mb-1">Verify Current Main Owner Password *</label>
+            <input type="password" id="pwdCurrentOwnerPin" required placeholder="Enter your current Main Owner Password" class="w-full px-3.5 py-2.5 rounded-lg bg-white border border-gold-border font-mono text-sm font-bold text-ink focus:border-gold focus:ring-gold">
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="p-4 rounded-xl bg-surface border border-line">
+              <div class="flex items-center gap-1.5 mb-1">
+                <span class="material-symbols-outlined text-[18px] text-gold">admin_panel_settings</span>
+                <label class="text-xs font-bold text-ink">1. New Main Owner Password</label>
+              </div>
+              <p class="text-[11px] text-ink-muted mb-2">Opens this Owner Stock &amp; Settings Panel.</p>
+              <input type="text" id="pwdNewOwnerPin" maxlength="8" pattern="[0-9]{4,8}" placeholder="Leave blank to keep same" class="w-full px-3 py-2 rounded-lg bg-white border border-line font-mono text-sm font-bold text-ink">
+            </div>
+
+            <div class="p-4 rounded-xl bg-surface border border-line">
+              <div class="flex items-center gap-1.5 mb-1">
+                <span class="material-symbols-outlined text-[18px] text-ink">lock_open</span>
+                <label class="text-xs font-bold text-ink">2. New Access Login Password (PIN)</label>
+              </div>
+              <p class="text-[11px] text-ink-muted mb-2">Unlocks Kiosk screen &amp; confirms taking items.</p>
+              <input type="text" id="pwdNewAccessPin" maxlength="8" pattern="[0-9]{4,8}" placeholder="Leave blank to keep same" class="w-full px-3 py-2 rounded-lg bg-white border border-line font-mono text-sm font-bold text-ink">
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-surface border border-line">
+            <label class="text-xs font-bold text-ink block mb-1">Access Voice Passwords (English &amp; Telugu, comma separated)</label>
+            <input type="text" id="pwdNewVoices" placeholder="e.g. 1234, ravi, open, తెరువు" class="w-full px-3 py-2 rounded-lg bg-white border border-line text-sm text-ink">
+          </div>
+
+          <div class="flex justify-end pt-2">
+            <button type="submit" class="px-6 py-2.5 rounded-lg bg-gold text-ink font-bold text-sm hover:bg-gold-bright shadow-sm">
+              Save Password Changes
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- TAB 4 (SUPER ADMIN ONLY): List of All Owners & Their Two Passwords -->
     <div id="tab-customers" class="admin-tab-pane hidden rounded-xl bg-card border border-line p-5 shadow-sm">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <h3 class="font-bold text-lg text-ink">Authorized Customers &amp; Workers</h3>
-          <p class="text-xs text-ink-muted">Give each customer or worker their own PIN and voice password, and track how much they take.</p>
+          <h3 class="font-bold text-lg text-ink">Business Owners Directory &amp; Passwords (Admin View)</h3>
+          <p class="text-xs text-ink-muted">Full list of registered business owners, their contact details, Main Owner Passwords, and Access Login PINs.</p>
         </div>
         <button type="button" onclick="window.kiosk.openCustomerModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gold text-ink font-bold text-sm hover:bg-gold-bright shadow-sm">
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
-          <span>Add Customer / Worker</span>
+          <span>Add Business Owner</span>
         </button>
       </div>
       <div class="overflow-x-auto">
         <table class="godown-table">
           <thead>
             <tr>
-              <th>Customer Name &amp; ID</th>
-              <th>Department / Phone</th>
-              <th>PIN &amp; Voice Password</th>
-              <th>Usage / Limit</th>
+              <th>Business &amp; Owner</th>
+              <th>Site / Phone</th>
+              <th>Main Owner Password</th>
+              <th>Access Login PIN &amp; Voice</th>
+              <th>Stock Taken / Limit</th>
               <th>Status</th>
               <th>Actions</th>
             </tr>
@@ -603,9 +659,9 @@
             <span class="material-symbols-outlined">close</span>
           </button>
         </div>
-        <p class="text-xs text-ink-muted mb-4">Enter your Owner / Admin PIN to add products, upload photos/CSVs, manage locations, and view low-stock alerts.</p>
+        <p class="text-xs text-ink-muted mb-4">Enter your <strong>Main Owner Password</strong> (for your business stock &amp; password settings) or <strong>Admin Password</strong>.</p>
         <form onsubmit="event.preventDefault(); window.kiosk.submitAdminPinModal();">
-          <input type="password" id="adminPinInput" placeholder="Enter Admin PIN" class="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-line text-ink font-mono text-lg tracking-widest focus:border-gold focus:ring-gold focus:outline-none mb-4">
+          <input type="password" id="adminPinInput" placeholder="Enter Owner or Admin Password" class="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-line text-ink font-mono text-lg tracking-widest focus:border-gold focus:ring-gold focus:outline-none mb-4">
           <div class="flex gap-2.5">
             <button type="button" onclick="window.kiosk.closeModal('adminPinModal')" class="flex-1 px-4 py-2.5 rounded-lg bg-surface border border-line text-ink font-semibold text-sm">Cancel</button>
             <button type="submit" class="flex-1 px-4 py-2.5 rounded-lg bg-gold text-ink font-bold text-sm hover:bg-gold-bright">Open Dashboard</button>
@@ -623,7 +679,7 @@
       <div class="h-1.5 bg-gold w-full"></div>
       <div class="p-6">
         <div class="flex items-center justify-between mb-4 pb-3 border-b border-line">
-          <h3 id="customerModalTitle" class="font-headline text-[24px] font-bold text-ink">Add Customer / Worker</h3>
+          <h3 id="customerModalTitle" class="font-headline text-[24px] font-bold text-ink">Add Business Owner</h3>
           <button type="button" onclick="window.kiosk.closeModal('customerModal')" class="text-ink-muted hover:text-ink">
             <span class="material-symbols-outlined">close</span>
           </button>
@@ -632,15 +688,19 @@
           <input type="hidden" id="custFormId">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="text-xs font-bold text-ink block mb-1">Full Name / Business (English) *</label>
+              <label class="text-xs font-bold text-ink block mb-1">Business / Godown Name (English) *</label>
               <input type="text" id="custFormName" required placeholder="e.g. Sri Sai Builders" class="w-full px-3 py-2 rounded-lg bg-surface border border-line text-sm text-ink focus:border-gold focus:ring-gold">
             </div>
             <div>
-              <label class="text-xs font-bold text-ink block mb-1">Name in Telugu (తెలుగు)</label>
+              <label class="text-xs font-bold text-ink block mb-1">Business Name (Telugu / తెలుగు)</label>
               <input type="text" id="custFormNameTe" placeholder="ఉదా. శ్రీ సాయి బిల్డర్స్" class="w-full px-3 py-2 rounded-lg bg-surface border border-line text-sm text-ink focus:border-gold focus:ring-gold">
             </div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="text-xs font-bold text-ink block mb-1">Owner Person Name *</label>
+              <input type="text" id="custFormOwnerName" required placeholder="e.g. Sai Kumar" class="w-full px-3 py-2 rounded-lg bg-surface border border-line text-sm text-ink">
+            </div>
             <div>
               <label class="text-xs font-bold text-ink block mb-1">Department / Site</label>
               <input type="text" id="custFormDept" placeholder="e.g. Site B · Rigging" class="w-full px-3 py-2 rounded-lg bg-surface border border-line text-sm text-ink">
@@ -650,10 +710,14 @@
               <input type="text" id="custFormPhone" placeholder="+91 98..." class="w-full px-3 py-2 rounded-lg bg-surface border border-line text-sm text-ink">
             </div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label class="text-xs font-bold text-ink block mb-1">Unique PIN (4-6 Digits) *</label>
-              <input type="text" id="custFormPin" required maxlength="6" pattern="[0-9]{4,6}" placeholder="e.g. 4444" class="w-full px-3 py-2 rounded-lg bg-surface border border-line font-mono text-sm font-bold text-ink">
+              <label class="text-xs font-bold text-amber-800 block mb-1">Main Owner Password *</label>
+              <input type="text" id="custFormOwnerPin" required maxlength="8" pattern="[0-9]{4,8}" placeholder="e.g. 8888" class="w-full px-3 py-2 rounded-lg bg-gold-soft border border-gold-border font-mono text-sm font-bold text-ink">
+            </div>
+            <div>
+              <label class="text-xs font-bold text-ink block mb-1">Access Login PIN *</label>
+              <input type="text" id="custFormPin" required maxlength="8" pattern="[0-9]{4,8}" placeholder="e.g. 4444" class="w-full px-3 py-2 rounded-lg bg-surface border border-line font-mono text-sm font-bold text-ink">
             </div>
             <div>
               <label class="text-xs font-bold text-ink block mb-1">Monthly Limit (Items)</label>
@@ -661,12 +725,12 @@
             </div>
           </div>
           <div>
-            <label class="text-xs font-bold text-ink block mb-1">Voice Passwords (comma separated, EN/TE)</label>
+            <label class="text-xs font-bold text-ink block mb-1">Access Voice Passwords (comma separated, EN/TE)</label>
             <input type="text" id="custFormVoices" placeholder="e.g. sai, సాయి, 4444" class="w-full px-3 py-2 rounded-lg bg-surface border border-line text-sm text-ink">
           </div>
           <div class="flex gap-2.5 mt-3 pt-3 border-t border-line">
             <button type="button" onclick="window.kiosk.closeModal('customerModal')" class="flex-1 px-4 py-2.5 rounded-lg bg-surface border border-line text-ink font-semibold text-sm">Cancel</button>
-            <button type="submit" class="flex-1 px-4 py-2.5 rounded-lg bg-gold text-ink font-bold text-sm hover:bg-gold-bright">Save Customer</button>
+            <button type="submit" class="flex-1 px-4 py-2.5 rounded-lg bg-gold text-ink font-bold text-sm hover:bg-gold-bright">Save Owner</button>
           </div>
         </form>
       </div>

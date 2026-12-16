@@ -126,6 +126,7 @@ function sanitizeCustomer(c) {
     code: c.code,
     name: c.name,
     nameTe: c.nameTe,
+    ownerName: c.ownerName || c.name,
     department: c.department,
     departmentTe: c.departmentTe,
     phone: c.phone,
@@ -162,26 +163,41 @@ app.get('/api/customers', (req, res) => {
   res.json(list);
 });
 
-// 3. Register / Create Customer (Self-register or Admin)
+// 3. Register / Create Owner Account (Admin)
 app.post('/api/customers', (req, res) => {
   const db = readDB();
-  const { name, nameTe, department, departmentTe, phone, pin, voicePassphrases, monthlyLimit } = req.body;
+  const { name, nameTe, ownerName, department, departmentTe, phone, pin, ownerPin, voicePassphrases, monthlyLimit } = req.body;
 
   if (!name || !pin) {
-    return res.status(400).json({ success: false, message: 'Customer name and PIN are required.' });
+    return res.status(400).json({ success: false, message: 'Business name and Access Login PIN are required.' });
   }
 
   const normalizedPin = pin.toString().trim();
-  const duplicatePin = (db.customers || []).some(c => (c.pin || '').trim() === normalizedPin);
-  if (duplicatePin) {
+  const normalizedOwnerPin = (ownerPin || (normalizedPin === '5555' ? '5556' : '5555')).toString().trim();
+  const adminPin = (db.config.adminPin || '9999').trim();
+
+  if (normalizedPin === adminPin || normalizedOwnerPin === adminPin) {
+    return res.status(409).json({ success: false, message: 'Cannot use the Super Admin PIN.' });
+  }
+
+  const duplicateAccessPin = (db.customers || []).some(c => (c.pin || '').trim() === normalizedPin);
+  if (duplicateAccessPin) {
     return res.status(409).json({
       success: false,
-      message: 'This PIN is already assigned to another customer. Please choose a unique PIN. (ఈ పిన్ మరొక కస్టమర్‌కు కేటాయించబడింది)'
+      message: 'This Access Login PIN is already assigned to another owner. Please choose a unique PIN.'
+    });
+  }
+
+  const duplicateOwnerPin = (db.customers || []).some(c => (c.ownerPin || '').trim() === normalizedOwnerPin);
+  if (duplicateOwnerPin) {
+    return res.status(409).json({
+      success: false,
+      message: 'This Main Owner Password is already assigned to another owner. Please choose a unique Owner PIN.'
     });
   }
 
   const nextNum = (db.customers || []).length + 1;
-  const code = `CUST-${String(nextNum).padStart(2, '0')}`;
+  const code = `OWN-${String(nextNum).padStart(2, '0')}`;
   const defaultVoices = Array.isArray(voicePassphrases)
     ? voicePassphrases
     : (voicePassphrases ? voicePassphrases.split(',').map(s => s.trim()).filter(Boolean) : [normalizedPin, name.split(' ')[0].toLowerCase()]);
@@ -191,9 +207,11 @@ app.post('/api/customers', (req, res) => {
     code,
     name: name.trim(),
     nameTe: (nameTe || name).trim(),
-    department: (department || 'General Contractor').trim(),
-    departmentTe: (departmentTe || 'సాధారణ కస్టమర్').trim(),
+    ownerName: (ownerName || name).trim(),
+    department: (department || 'General Warehouse').trim(),
+    departmentTe: (departmentTe || 'సాధారణ గోడౌన్').trim(),
     phone: (phone || '').trim(),
+    ownerPin: normalizedOwnerPin,
     pin: normalizedPin,
     voicePassphrases: defaultVoices,
     monthlyLimit: parseInt(monthlyLimit, 10) || 100,
@@ -205,26 +223,26 @@ app.post('/api/customers', (req, res) => {
   db.logs.unshift({
     id: 'log_cust_' + Date.now(),
     timestamp: new Date().toISOString(),
-    action: 'CUSTOMER_REGISTERED',
+    action: 'OWNER_REGISTERED',
     customerId: newCustomer.id,
     customerName: `${newCustomer.name} (${newCustomer.code})`,
     productName: '-',
     quantity: '-',
     location: '-',
-    verifiedBy: 'KIOSK / ADMIN',
-    notes: `Registered customer ${newCustomer.name} (${newCustomer.code})`
+    verifiedBy: 'ADMIN',
+    notes: `Registered owner ${newCustomer.ownerName} (${newCustomer.code})`
   });
 
   writeDB(db);
-  res.status(201).json({ success: true, customer: sanitizeCustomer(newCustomer) });
+  res.status(201).json({ success: true, customer: newCustomer });
 });
 
-// 4. Update Customer (Admin)
+// 4. Update Owner / Customer (Admin)
 app.put('/api/customers/:id', (req, res) => {
   const db = readDB();
   const idx = (db.customers || []).findIndex(c => c.id === req.params.id);
   if (idx === -1) {
-    return res.status(404).json({ success: false, message: 'Customer not found' });
+    return res.status(404).json({ success: false, message: 'Owner not found' });
   }
 
   const updates = { ...req.body };
@@ -238,6 +256,83 @@ app.put('/api/customers/:id', (req, res) => {
   db.customers[idx] = { ...db.customers[idx], ...updates };
   writeDB(db);
   res.json({ success: true, customer: db.customers[idx] });
+});
+
+// 4b. Owner-only Password Change (Main Owner Password & Access Login Password)
+app.post('/api/owners/:id/passwords', (req, res) => {
+  const db = readDB();
+  const idx = (db.customers || []).findIndex(c => c.id === req.params.id);
+  if (idx === -1) {
+    return res.status(404).json({ success: false, message: 'Owner account not found.' });
+  }
+
+  const owner = db.customers[idx];
+  const { currentOwnerPin, newOwnerPin, newAccessPin, newVoicePassphrases } = req.body;
+  const adminPin = (db.config.adminPin || '9999').trim();
+
+  if (!currentOwnerPin || (currentOwnerPin.toString().trim() !== (owner.ownerPin || '').trim())) {
+    return res.status(401).json({
+      success: false,
+      message: 'Current Main Owner Password is incorrect. Only the Owner can change passwords.'
+    });
+  }
+
+  if (newOwnerPin) {
+    const nextOwnerPin = newOwnerPin.toString().trim();
+    if (nextOwnerPin.length < 4) {
+      return res.status(400).json({ success: false, message: 'Main Owner Password must be at least 4 digits.' });
+    }
+    if (nextOwnerPin === adminPin) {
+      return res.status(409).json({ success: false, message: 'Please choose a different Owner Password.' });
+    }
+    const conflict = db.customers.some(c => c.id !== owner.id && (c.ownerPin || '').trim() === nextOwnerPin);
+    if (conflict) {
+      return res.status(409).json({ success: false, message: 'That Owner Password is already in use.' });
+    }
+    owner.ownerPin = nextOwnerPin;
+  }
+
+  if (newAccessPin) {
+    const nextAccessPin = newAccessPin.toString().trim();
+    if (nextAccessPin.length < 4) {
+      return res.status(400).json({ success: false, message: 'Access Login PIN must be at least 4 digits.' });
+    }
+    if (nextAccessPin === adminPin) {
+      return res.status(409).json({ success: false, message: 'Please choose a different Access Login PIN.' });
+    }
+    const conflict = db.customers.some(c => c.id !== owner.id && (c.pin || '').trim() === nextAccessPin);
+    if (conflict) {
+      return res.status(409).json({ success: false, message: 'That Access Login PIN is already in use.' });
+    }
+    owner.pin = nextAccessPin;
+  }
+
+  if (newVoicePassphrases !== undefined) {
+    const list = Array.isArray(newVoicePassphrases)
+      ? newVoicePassphrases
+      : newVoicePassphrases.toString().split(',').map(s => s.trim()).filter(Boolean);
+    if (list.length > 0) owner.voicePassphrases = list;
+  }
+
+  db.logs.unshift({
+    id: 'log_pwd_' + Date.now(),
+    timestamp: new Date().toISOString(),
+    action: 'PASSWORDS_UPDATED',
+    customerId: owner.id,
+    customerName: `${owner.name} (${owner.code})`,
+    productName: '-',
+    quantity: '-',
+    location: '-',
+    verifiedBy: 'OWNER_MAIN_PIN',
+    notes: 'Owner updated Main Owner Password / Access Login PIN'
+  });
+
+  writeDB(db);
+  res.json({
+    success: true,
+    message: 'Passwords updated successfully by Owner!',
+    customer: sanitizeCustomer(owner)
+  });
 });
 
 // 5. Delete Customer (Admin)
@@ -257,9 +352,20 @@ app.post('/api/verify-password', (req, res) => {
 
   if (type === 'admin') {
     if (input === adminPin) {
-      return res.json({ success: true, role: 'admin', message: 'Admin authenticated' });
+      return res.json({ success: true, role: 'super_admin', message: 'Super Admin authenticated' });
     }
-    return res.status(401).json({ success: false, message: 'Invalid Admin PIN (తప్పుడు నిర్వాహక పిన్)' });
+    const matchedOwner = (db.customers || []).find(
+      c => c.status !== 'SUSPENDED' && (c.ownerPin || '').trim().toLowerCase() === input
+    );
+    if (matchedOwner) {
+      return res.json({
+        success: true,
+        role: 'owner',
+        owner: sanitizeCustomer(matchedOwner),
+        message: `Owner authenticated: ${matchedOwner.name}`
+      });
+    }
+    return res.status(401).json({ success: false, message: 'Invalid Owner or Admin Password' });
   }
 
   const auth = authenticateCustomer(db, input, customerId);
